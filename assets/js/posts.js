@@ -1,0 +1,19 @@
+// Blog post index.
+// Add a new entry here whenever you create a new file in /posts/.
+// Newest first. `slug` must match the HTML filename in /posts/ (without .html).
+const POSTS = [
+  {
+    slug: "welcome",
+    title: "블로그를 시작하며",
+    date: "2026-06-12",
+    tags: ["일상", "공지"],
+    excerpt: "GitHub Pages로 만든 첫 블로그입니다. 어떻게 만들었고 앞으로 무엇을 쓸지 간단히 적어봅니다.",
+  },
+  {
+    slug: "github-pages-guide",
+    title: "GitHub Pages로 블로그 배포하기",
+    date: "2026-06-11",
+    tags: ["개발", "튜토리얼"],
+    excerpt: "username.github.io 저장소를 만들고 정적 사이트를 배포하는 방법을 단계별로 정리했습니다.",
+  },
+];
