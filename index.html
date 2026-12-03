@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Blog</title>
-  <meta name="description" content="GitHub Pages로 만든 개인 블로그" />
+  <title>SSASSU</title>
+  <meta name="description" content="사진으로 순간을, 글로 배운 것을 남기는 개인 블로그" />
   <link rel="stylesheet" href="assets/css/style.css" />
   <script>
     // Avoid theme flash: apply saved theme before paint.
@@ -39,6 +39,12 @@
       const allTags = [...new Set(POSTS.flatMap((p) => p.tags))].sort();
       let activeTag = "전체";
 
+      // 제목 등에 <, & 가 있어도 글자 그대로 보이게 한다.
+      const esc = (s) =>
+        s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+      POSTS.sort((a, b) => b.date.localeCompare(a.date));
+
       function formatDate(iso) {
         const d = new Date(iso);
         return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(
@@ -51,7 +57,7 @@
         filterEl.innerHTML = tags
           .map(
             (t) =>
-              `<button class="${t === activeTag ? "active" : ""}" data-tag="${t}">${t}</button>`
+              `<button class="${t === activeTag ? "active" : ""}" data-tag="${esc(t)}">${esc(t)}</button>`
           )
           .join("");
         filterEl.querySelectorAll("button").forEach((b) =>
@@ -75,10 +81,10 @@
           .map(
             (p) => `
           <a class="post-card" href="posts/${p.slug}.html">
-            <h2>${p.title}</h2>
+            <h2>${esc(p.title)}</h2>
             <div class="post-meta">${formatDate(p.date)}</div>
-            <p>${p.excerpt}</p>
-            <div class="post-tags">${p.tags.map((t) => `<span>${t}</span>`).join("")}</div>
+            <p>${esc(p.excerpt)}</p>
+            <div class="post-tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
           </a>`
           )
           .join("");

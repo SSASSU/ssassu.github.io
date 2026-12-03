@@ -8,23 +8,12 @@
 const GALLERY_CONFIG = {
   USE_CDN: false,
   CDN_BASE_URL: "", 
-  LOCAL_BASE_URL: "docs/" // 현재 docs 폴더의 시안 이미지를 임시로 사용
+  LOCAL_BASE_URL: "assets/images/gallery/"
 };
 
-// 갤러리 목업 데이터
+// 사진을 추가할 때 아래 형식으로 한 줄씩 적는다.
+// { id: "photo1", filename: "photo1.webp", date: "2026-12-04", story: "사진 이야기" },
 const GALLERY_DATA = [
-  {
-    id: "photo1",
-    filename: "photo1.png",
-    date: "2026-06-15",
-    story: "빛과 그림자가 만들어내는 완벽한 대비. 이 순간을 포착하기 위해 오랜 시간을 기다렸습니다. 일상의 작은 틈새에서 발견한 특별한 아름다움입니다."
-  },
-  {
-    id: "photo2",
-    filename: "photo2.png",
-    date: "2026-06-16",
-    story: "도심 속에서 발견한 고요한 순간. 바쁘게 흘러가는 시간 속에서도 잠시 멈춰서서 주변을 둘러보면, 평소에는 보이지 않던 새로운 풍경들이 우리를 맞이합니다."
-  }
 ];
 
 (function() {

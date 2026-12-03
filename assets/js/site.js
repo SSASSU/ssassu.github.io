@@ -2,7 +2,7 @@
 // The initial theme is set inline in <head> to avoid a flash of wrong theme.
 
 (function () {
-  const SITE_TITLE = "My Blog";
+  const SITE_TITLE = "SSASSU";
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);

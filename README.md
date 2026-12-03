@@ -1,4 +1,4 @@
-# My Blog
+# SSASSU 블로그
 
 GitHub Pages로 운영하는 정적 블로그입니다. 빌드 도구 없이 순수 HTML/CSS/JS로 동작합니다.
 
@@ -20,25 +20,24 @@ GitHub Pages로 운영하는 정적 블로그입니다. 빌드 도구 없이 순
 
 ## 새 글 쓰는 법
 
-1. `posts/` 안의 기존 글 파일을 복사해 새 파일을 만든다 (예: `posts/my-post.html`).
-2. 제목·날짜·본문을 수정한다.
-3. `assets/js/posts.js` 맨 위 배열에 항목을 한 줄 추가한다. `slug`는 파일명(확장자 제외)과 같아야 한다.
-4. 커밋 & 푸시한다.
-
-## 배포 (GitHub Pages)
-
-1. GitHub에서 `본인아이디.github.io` 저장소를 만든다.
-2. 이 폴더 내용을 저장소 루트에 올린다:
+1. 본문만 담은 HTML 파일을 저장소 밖에 만든다 (`<p>`, `<h2>`, `<pre>` 등).
+2. 글을 추가한다. 글 파일과 목록 등록이 한 번에 된다.
    ```bash
-   git init
-   git add .
-   git commit -m "첫 블로그 배포"
-   git branch -M main
-   git remote add origin https://github.com/본인아이디/본인아이디.github.io.git
-   git push -u origin main
+   python tools/new_post.py --slug my-post --title "제목" --tags "개발,메모" --excerpt "한 줄 요약" --body 본문.html
    ```
-3. 저장소 **Settings → Pages** 에서 소스가 `main` 브랜치인지 확인한다.
-4. 1~2분 후 `https://본인아이디.github.io` 접속.
+3. 커밋하고 `main`에 푸시하면 1~2분 뒤 사이트에 반영된다.
+
+## 갤러리 사진 추가
+
+```bash
+python tools/prepare_photo.py 원본.jpg   # 크기 축소 + 위치 정보 제거 (Pillow 필요)
+```
+
+그다음 `assets/js/gallery.js`의 `GALLERY_DATA`에 항목을 추가한다.
+
+## 배포
+
+`main`에 푸시하면 GitHub Pages가 자동으로 배포한다.
 
 ## 로컬에서 미리보기
 
@@ -57,7 +56,7 @@ python3 -m http.server 8000
 
 블로그를 다시 살리기 위한 작업 목록입니다. 체크박스로 진행 상황을 관리합니다.
 
-> 마지막 업데이트: 2026-12-03
+> 마지막 업데이트: 2026-12-04
 
 ### 0. 결정 사항
 
@@ -72,24 +71,24 @@ python3 -m http.server 8000
 
 ### 1. 저장소 정리 (보안)
 
-- [ ] `docs/.pdca-status.json`, `docs/.bkit-memory.json` 삭제
+- [x] `docs/.pdca-status.json`, `docs/.bkit-memory.json` 삭제
   - 로컬 경로(`/home/...`)와 작업 도구의 세션 기록이 공개되어 있음
-- [ ] 깨진 `blog/` 서브모듈 제거
-  - `.gitmodules` 없이 출처를 알 수 없는 커밋을 가리키는 상태
+- [x] 깨진 `blog/` 서브모듈 제거
+  - `.gitmodules` 없이 예전 블로그 커밋(`5f3f36a`)을 가리켜 배포가 실패하던 원인
 - [ ] 커밋 작성자 정보에 노출된 개인 이메일 정리
   - [ ] GitHub Settings → Emails → "Keep my email addresses private" 켜기
-  - [ ] 로컬 git `user.email`을 `<id>+<username>@users.noreply.github.com` 형식으로 변경
+  - [x] 로컬 git `user.email`을 `<id>+<username>@users.noreply.github.com` 형식으로 변경
   - [ ] (선택) 기존 히스토리 재작성 후 `main` force-push — 커밋이 적은 지금이 가장 쉬움
 - [ ] 마지막 커밋 작성자 `Bot`의 정체 확인 → 모르는 앱/토큰이면 권한 회수
-- [ ] 임시 문구 교체: 사이트 이름 `My Blog`, `about.html`의 `you@example.com` / `your-username`, README의 `본인아이디`
+- [x] 임시 문구 교체: 사이트 이름 `My Blog`, `about.html`의 `you@example.com` / `your-username`, README의 `본인아이디`
 
 ### 2. 커스텀 도메인 연결
 
 필요한 정보 (미정):
 
-- [ ] 도메인 이름: `__________`
-- [ ] 연결 방식: 서브도메인(`blog.` 등, **권장**) / 루트 도메인
-- [ ] DNS 관리처: 가비아 / Cloudflare / Route 53 / 기타
+- [x] 도메인 이름: `blog.ssassu.com`
+- [x] 연결 방식: 서브도메인
+- [x] DNS 관리처: Cloudflare
 
 작업:
 
@@ -111,9 +110,9 @@ python3 -m http.server 8000
 ### 4. 갤러리
 
 - [ ] `docs/photo1.png`, `docs/photo2.png` 시안 이미지를 실제 사진으로 교체
-- [ ] 사진 업로드 전 **EXIF 메타데이터(특히 GPS 위치) 제거** — 제거 스크립트 마련
-- [ ] 이미지 최적화 (WebP 변환, 적절한 해상도로 리사이즈)
-- [ ] 사진 폴더를 `docs/` → `assets/images/gallery/` 등 의미 있는 경로로 이동
+- [x] 사진 업로드 전 **EXIF 메타데이터(특히 GPS 위치) 제거** — 제거 스크립트 마련
+- [x] 이미지 최적화 (WebP 변환, 적절한 해상도로 리사이즈)
+- [x] 사진 폴더를 `docs/` → `assets/images/gallery/` 등 의미 있는 경로로 이동
 - [ ] (나중에) 사진 용량이 커지면 Cloudflare R2 / S3+CloudFront로 분리 — `assets/js/gallery.js`의 `GALLERY_CONFIG` 사용
 
 ### 5. 개발 원칙 (앞으로 지킬 것)
