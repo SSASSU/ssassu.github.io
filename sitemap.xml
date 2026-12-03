@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://blog.ssassu.com/</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://blog.ssassu.com/about.html</loc></url>
+  <url><loc>https://blog.ssassu.com/posts/test-post.html</loc><lastmod>2026-12-04</lastmod></url>
+  <url><loc>https://blog.ssassu.com/posts/light-and-shadow.html</loc><lastmod>2026-06-16</lastmod></url>
+  <url><loc>https://blog.ssassu.com/posts/welcome.html</loc><lastmod>2026-06-12</lastmod></url>
+  <url><loc>https://blog.ssassu.com/posts/github-pages-guide.html</loc><lastmod>2026-06-11</lastmod></url>
+  <url><loc>https://blog.ssassu.com/posts/k8s-calico-network-policy.html</loc><lastmod>2023-03-03</lastmod></url>
+</urlset>

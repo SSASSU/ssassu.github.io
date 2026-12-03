@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<!--
+  ── 기술 글 템플릿 ──────────────────────────────────────────
+  가장 쉬운 방법: 본문만 파일로 쓰고 도구로 만들기
+       python tools/new_post.py --type tech --slug my-first-bug --title "제목" \
+           --tags "개발,메모" --excerpt "한 줄 소개" --body 본문.html
+  직접 만들 때:
+  1. 이 파일을 posts/글주소.html 로 복사하세요. (예: posts/my-first-bug.html)
+  2. <title> 과 description 을 고치고, 아래 본문(article-body)만 바꿔 쓰세요.
+  3. assets/js/posts.js 맨 위에 항목을 추가하세요:
+       { slug: "my-first-bug", type: "tech", title: "제목",
+         date: "2026-12-03", tags: ["태그"], excerpt: "한 줄 소개" },
+  제목·날짜·태그는 목록 파일에서 읽어 자동으로 표시됩니다.
+-->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>기술 글 제목 · SSASSU</title>
+  <meta name="description" content="기술 글 한 줄 소개" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <script src="../assets/js/theme-init.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <div data-site-header></div>
+
+  <main id="main">
+    <article class="post post--tech" data-post data-type="tech">
+      <header class="post-header" data-post-header></header>
+      <div class="post-layout">
+      <nav class="toc" data-post-toc aria-label="목차"></nav>
+      <div class="post-body article-body">
+
+        <p>
+          도입 문단입니다. 무엇을, 왜 다루는지 두세 문장으로 적어 주세요.
+          <code>인라인 코드</code>와 <a href="https://developer.mozilla.org/">링크</a>도 쓸 수 있습니다.
+        </p>
+
+        <!-- h2, h3 제목은 자동으로 목차(오른쪽 또는 위)에 들어갑니다 -->
+        <h2>문제 상황</h2>
+        <p>겪은 문제를 적습니다.</p>
+
+        <h2>해결 방법</h2>
+        <h3>코드 블록</h3>
+        <p><code>class="language-언어"</code>를 붙이면 언어 이름이 표시되고, 복사 버튼은 자동으로 생깁니다.</p>
+        <!-- < 와 & 는 &lt; &amp; 로 바꿔 적어야 합니다 -->
+        <pre><code class="language-js">function greet(name) {
+  return `안녕하세요, ${name}님`;
+}
+
+console.log(greet("방문자"));</code></pre>
+
+        <h3>강조 상자</h3>
+        <div class="callout">
+          <span class="callout-title">NOTE</span>
+          <p>기본 강조 상자입니다.</p>
+        </div>
+        <div class="callout tip">
+          <span class="callout-title">TIP</span>
+          <p>도움이 되는 요령을 적을 때.</p>
+        </div>
+        <div class="callout warn">
+          <span class="callout-title">주의</span>
+          <p>실수하기 쉬운 점을 적을 때.</p>
+        </div>
+
+        <h3>표</h3>
+        <table>
+          <thead><tr><th>방법</th><th>장점</th><th>단점</th></tr></thead>
+          <tbody>
+            <tr><td>A</td><td>빠르다</td><td>복잡하다</td></tr>
+            <tr><td>B</td><td>단순하다</td><td>느리다</td></tr>
+          </tbody>
+        </table>
+
+        <h2>정리</h2>
+        <ul>
+          <li>배운 점 하나</li>
+          <li>배운 점 둘</li>
+        </ul>
+      </div>
+      </div>
+      <nav class="pager" data-post-pager aria-label="같은 전시관의 다른 작품"></nav>
+    </article>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="../assets/js/posts.js"></script>
+  <script src="../assets/js/works.js"></script>
+  <script src="../assets/js/gallery.js"></script>
+  <script src="../assets/js/site.js"></script>
+  <script src="../assets/js/post.js"></script>
+</body>
+</html>

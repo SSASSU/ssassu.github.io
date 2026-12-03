@@ -2,64 +2,60 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>블로그를 시작하며 · SSASSU</title>
-  <meta name="description" content="GitHub Pages로 만든 첫 블로그 소개" />
-  <link rel="stylesheet" href="../assets/css/main.css" />
-  <script>
-    (function () {
-      var t;
-      try { t = localStorage.getItem("theme"); } catch (e) {}
-      if (!t) { t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
-      document.documentElement.setAttribute("data-theme", t);
-    })();
-  </script>
+  <meta name="description" content="블로그를 시작하며 남기는 첫 기록" />
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <script src="../assets/js/theme-init.js"></script>
 </head>
-<body data-root="../">
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <div data-site-header></div>
 
-  <main>
-    <article class="article">
-      <header class="article__header container">
-        <div class="article__meta"><span class="post-card__cat">일상</span><span>2026.06.12</span></div>
-        <h1 class="article__title">블로그를 시작하며</h1>
-      </header>
-      <hr class="article__divider" />
-      <div class="container"><div class="prose">
-          <p>
-            첫 글입니다. 이 블로그는 <strong>GitHub Pages</strong> 위에서
-            순수 HTML/CSS/JavaScript만으로 동작합니다. 별도의 빌드 도구나
-            서버 없이도 누구나 무료로 운영할 수 있죠.
-          </p>
+  <main id="main">
+    <article class="post post--diary" data-post data-type="diary">
+      <header class="post-header" data-post-header></header>
+      
+      <div class="diary-paper"><div class="post-body article-body">
 
-          <h2>왜 만들었나</h2>
-          <p>
-            배운 것을 정리하고, 생각을 기록하기 위한 공간이 필요했습니다.
-            화려하지 않아도 가볍고 빠르게 글을 쌓아갈 수 있는 곳을 원했습니다.
-          </p>
+        <p>
+          첫 글입니다. 이 블로그는 <strong>GitHub Pages</strong> 위에서
+          순수 HTML, CSS, JavaScript만으로 동작합니다. 별도의 빌드 도구나
+          서버 없이도 누구나 무료로 운영할 수 있죠.
+        </p>
 
-          <h2>앞으로 쓸 내용</h2>
-          <ul>
-            <li>개발하며 부딪힌 문제와 해결 과정</li>
-            <li>읽은 책과 글에 대한 메모</li>
-            <li>소소한 일상 기록</li>
-          </ul>
+        <h2>왜 만들었나</h2>
+        <p>
+          배운 것을 정리하고, 생각을 기록하기 위한 공간이 필요했습니다.
+          화려하지 않아도 가볍고 빠르게 글을 쌓아갈 수 있는 곳을 원했습니다.
+        </p>
 
-          <blockquote>
-            완벽한 첫 글보다, 꾸준한 다음 글이 더 중요하다.
-          </blockquote>
+        <h2>앞으로 쓸 내용</h2>
+        <ul>
+          <li>개발하며 부딪힌 문제와 해결 과정</li>
+          <li>찍은 사진과 그 뒤의 이야기</li>
+          <li>읽은 책과 글에 대한 메모, 소소한 일상</li>
+        </ul>
 
-          <p>앞으로 잘 부탁드립니다 🙂</p>
+        <blockquote>완벽한 첫 글보다, 꾸준한 다음 글이 더 중요하다.</blockquote>
+
+        <p>앞으로 잘 부탁드립니다.</p>
       </div></div>
-      <footer class="article__footer container">
-        <div class="post-card__tags"><span class="tag">일상</span><span class="tag">공지</span></div>
-        <p><a class="back-link" href="../writing.html">← 글 목록으로</a></p>
-      </footer>
+      
+      <nav class="pager" data-post-pager aria-label="같은 전시관의 다른 작품"></nav>
     </article>
   </main>
 
   <div data-site-footer></div>
 
+  <script src="../assets/js/posts.js"></script>
+  <script src="../assets/js/works.js"></script>
+  <script src="../assets/js/gallery.js"></script>
   <script src="../assets/js/site.js"></script>
+  <script src="../assets/js/post.js"></script>
 </body>
 </html>

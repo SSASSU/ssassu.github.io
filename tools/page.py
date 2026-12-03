@@ -1,66 +1,83 @@
-"""글/공작 페이지가 함께 쓰는 틀."""
+"""글/공작 페이지가 함께 쓰는 틀. (new_post.py, new_work.py 가 사용)"""
 import json
 import re
 from html import escape
 from pathlib import Path
-from string import Template
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGE = Template("""<!DOCTYPE html>
+SITE = "SSASSU"
+
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; "
+       "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
+
+DATA_SCRIPTS = ("posts", "works", "gallery")
+
+
+def head(title, desc, root="../", extra=""):
+    full = SITE if title == SITE else f"{title} · {SITE}"
+    return f'''<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>$title</title>
-  <meta name="description" content="$desc" />
-  <link rel="stylesheet" href="${root}assets/css/main.css" />
-  <script>
-    (function () {
-      var t;
-      try { t = localStorage.getItem("theme"); } catch (e) {}
-      if (!t) { t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
-      document.documentElement.setAttribute("data-theme", t);
-    })();
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="{CSP}" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>{escape(full)}</title>
+  <meta name="description" content="{escape(desc)}" />{extra}
+  <link rel="icon" href="{root}assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="{root}assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="{root}assets/css/style.css" />
+  <script src="{root}assets/js/theme-init.js"></script>
 </head>
-<body data-root="$root">
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <div data-site-header></div>
+'''
 
-  <main>
-$main
-  </main>
 
+def foot(root="../", scripts=("site",)):
+    tags = "\n".join(f'  <script src="{root}assets/js/{s}.js"></script>' for s in scripts)
+    return f'''
   <div data-site-footer></div>
 
-  <script src="${root}assets/js/site.js"></script>
-$scripts</body>
+{tags}
+</body>
 </html>
-""")
+'''
 
 
-def page(title, desc, main, root="../", scripts=()):
-    tags = "".join(f'  <script src="{root}assets/js/{s}.js"></script>\n' for s in scripts)
-    full = "SSASSU" if title == "SSASSU" else f"{title} · SSASSU"
-    return PAGE.substitute(title=escape(full), desc=escape(desc), main=main, root=root, scripts=tags)
+def post_page(type_, title, desc, body, root="../", extra=""):
+    """글(tech/photo/diary)과 공작(works) 페이지 전체 HTML.
+    제목·날짜·태그 머리말은 assets/js/post.js 가 목록 파일에서 읽어 그린다."""
+    toc = '\n      <nav class="toc" data-post-toc aria-label="목차"></nav>' if type_ == "tech" else ""
+    layout_open, layout_close = ('<div class="post-layout">', "</div>") if type_ == "tech" else ("", "")
+    paper_open, paper_close = ('<div class="diary-paper">', "</div>") if type_ == "diary" else ("", "")
+    return head(title, desc, root, extra) + f'''
+  <main id="main">
+    <article class="post post--{type_}" data-post data-type="{type_}">
+      <header class="post-header" data-post-header></header>
+      {layout_open}{toc}
+      {paper_open}<div class="post-body article-body">
+{body.rstrip()}
+      </div>{paper_close}
+      {layout_close}
+      <nav class="pager" data-post-pager aria-label="같은 전시관의 다른 작품"></nav>
+    </article>
+  </main>
+''' + foot(root, (*DATA_SCRIPTS, "site", "post"))
 
 
-def article(title, date, tags, body):
-    badge = f'<span class="post-card__cat">{escape(tags[0])}</span>' if tags else ""
-    rest = "".join(f'<span class="tag">{escape(t)}</span>' for t in tags)
-    return f"""    <article class="article">
-      <header class="article__header container">
-        <div class="article__meta">{badge}<span>{date.replace("-", ".")}</span></div>
-        <h1 class="article__title">{escape(title)}</h1>
-      </header>
-      <hr class="article__divider" />
-      <div class="container"><div class="prose">
-{body}
-      </div></div>
-      <footer class="article__footer container">
-        <div class="post-card__tags">{rest}</div>
-        <p><a class="back-link" href="../writing.html">← 글 목록으로</a></p>
-      </footer>
-    </article>"""
+def figure(src, alt, width, height, caption_title="", caption="", cls="", eager=False):
+    """사진 한 장 = 액자 하나. 누르면 크게 보기(site.js)."""
+    load = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    cap = ""
+    if caption_title or caption:
+        strong = f"<strong>{escape(caption_title)}</strong>" if caption_title else ""
+        cap = f"\n          <figcaption>{strong}{escape(caption)}</figcaption>"
+    klass = f' class="{cls}"' if cls else ""
+    return (f'        <figure{klass}>\n'
+            f'          <img src="{src}" width="{width}" height="{height}" alt="{escape(alt)}" {load} decoding="async" />'
+            f'{cap}\n        </figure>')
 
 
 def write(path, text):

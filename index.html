@@ -2,45 +2,52 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>SSASSU</title>
   <meta name="description" content="손으로 만든 것과 사진으로 담은 순간을 남기는 블로그" />
-  <link rel="stylesheet" href="assets/css/main.css" />
-  <script>
-    (function () {
-      var t;
-      try { t = localStorage.getItem("theme"); } catch (e) {}
-      if (!t) { t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
-      document.documentElement.setAttribute("data-theme", t);
-    })();
-  </script>
+  <link rel="alternate" type="application/rss+xml" title="SSASSU" href="feed.xml" />
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="assets/js/theme-init.js"></script>
 </head>
-<body data-root="">
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <div data-site-header></div>
 
-  <main>
-    <section class="hero"><div class="container">
-      <p class="eyebrow">Making &amp; Photography</p>
-      <h1>만들고, 찍고, 기록합니다</h1>
-      <p>손으로 만든 것과 사진으로 담은 순간을 남깁니다.</p>
-      <div class="hero__actions"><a class="btn btn--accent" href="works.html">공작 보기</a><a class="btn" href="gallery.html">사진 보기</a></div>
-    </div></section>
-    <section class="section"><div class="container duo">
-      <div><div class="section__head"><h2>공작</h2><a href="works.html">전체 보기 →</a></div><div class="thumbs" data-list="home-works"></div></div>
-      <div><div class="section__head"><h2>사진</h2><a href="gallery.html">전체 보기 →</a></div><div class="thumbs" data-list="home-photos"></div></div>
-    </div></section>
-    <section class="section"><div class="container">
-      <div class="section__head"><h2>글</h2><a href="writing.html">전체 보기 →</a></div>
-      <div class="post-list" data-list="home-posts"></div>
-    </div></section>
+  <main id="main">
+    <section class="exhibit" aria-labelledby="exhibit-title">
+      <header class="exhibit-head">
+        <p class="eyebrow" id="exhibit-eyebrow">Making &amp; Photography</p>
+        <h1 class="exhibit-title" id="exhibit-title">만들고, 찍고, 기록합니다</h1>
+        <p class="exhibit-intro" id="exhibit-intro">손으로 만든 것과 사진으로 담은 순간을 남깁니다.</p>
+      </header>
+
+      <nav class="rooms" id="rooms" aria-label="전시관"></nav>
+
+      <div class="finder">
+        <form class="search" role="search">
+          <label class="visually-hidden" for="search">작품 검색</label>
+          <input id="search" type="search" placeholder="제목, 내용, #태그 검색" autocomplete="off" enterkeyhint="search" />
+          <kbd aria-hidden="true">/</kbd>
+        </form>
+        <ul class="tags" id="tags" aria-label="해시태그"></ul>
+      </div>
+
+      <p class="result-summary" id="result-summary" aria-live="polite" hidden></p>
+
+      <ol class="wall" id="wall"></ol>
+    </section>
   </main>
 
   <div data-site-footer></div>
 
-  <script src="assets/js/site.js"></script>
   <script src="assets/js/posts.js"></script>
   <script src="assets/js/works.js"></script>
   <script src="assets/js/gallery.js"></script>
-  <script src="assets/js/lists.js"></script>
+  <script src="assets/js/site.js"></script>
+  <script src="assets/js/home.js"></script>
 </body>
 </html>

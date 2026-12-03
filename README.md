@@ -7,3 +7,5 @@ https://blog.ssassu.com
 ```bash
 python -m http.server 8000   # http://localhost:8000 에서 미리보기
 ```
+
+글 쓰는 법과 도구 사용법은 [GUIDE.md](GUIDE.md)에 있습니다.

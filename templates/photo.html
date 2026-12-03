@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!--
+  ── 사진 글 템플릿 ──────────────────────────────────────────
+  가장 쉬운 방법: 본문만 파일로 쓰고 도구로 만들기
+       python tools/prepare_photo.py 대표사진.jpg      # 먼저 사진 변환
+       python tools/new_post.py --type photo --slug seoul-winter --title "제목" \
+           --tags "도시" --excerpt "한 줄 소개" --body 본문.html \
+           --cover assets/images/gallery/대표사진.webp --location "서울"
+       (글 없이 사진 한 장만 걸려면 assets/js/gallery.js 에 한 줄 추가)
+  직접 만들 때:
+  1. 이 파일을 posts/글주소.html 로 복사하세요. (예: posts/seoul-winter.html)
+  2. <title> 과 description 을 고치고, 아래 본문(article-body)만 바꿔 쓰세요.
+  3. assets/js/posts.js 맨 위에 항목을 추가하세요:
+       { slug: "seoul-winter", type: "photo", title: "제목",
+         date: "2026-12-03", tags: ["태그"], excerpt: "한 줄 소개",
+         cover: "assets/images/gallery/대표사진.webp",
+         location: "촬영 장소", camera: "카메라" },
+  제목·날짜·태그는 목록 파일에서 읽어 자동으로 표시됩니다.
+-->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>사진 전시 제목 · SSASSU</title>
+  <meta name="description" content="사진 전시 한 줄 소개" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <script src="../assets/js/theme-init.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <div data-site-header></div>
+
+  <main id="main">
+    <article class="post post--photo" data-post data-type="photo">
+      <header class="post-header" data-post-header></header>
+      
+      <div class="post-body article-body">
+
+        <p>
+          전시 소개 문단입니다. 어떤 사진을, 어떤 마음으로 걸었는지 적어 주세요.
+        </p>
+
+        <!-- 사진 한 장 = 액자 하나. class="wide" 를 붙이면 화면 폭 가득 걸립니다 -->
+        <figure class="wide">
+          <img src="../assets/images/gallery/light-and-shadow.webp" width="1600" height="1000" alt="사진을 설명하는 대체 텍스트" loading="lazy" decoding="async" />
+          <figcaption>
+            <strong>작품 제목</strong>
+            2026. 06. 15 — 작품 설명(캡션). 미술관 작품 라벨처럼 짧게.
+          </figcaption>
+        </figure>
+
+        <p>사진 사이에 이야기를 넣을 수 있습니다.</p>
+
+        <!-- 여러 장을 나란히 걸 때 -->
+        <div class="photo-grid">
+          <figure>
+            <img src="../assets/images/gallery/quiet-city.webp" width="1600" height="1000" alt="대체 텍스트" loading="lazy" decoding="async" />
+            <figcaption><strong>왼쪽 작품</strong>짧은 설명</figcaption>
+          </figure>
+          <figure>
+            <img src="../assets/images/gallery/light-and-shadow.webp" width="1600" height="1000" alt="대체 텍스트" loading="lazy" decoding="async" />
+            <figcaption><strong>오른쪽 작품</strong>짧은 설명</figcaption>
+          </figure>
+        </div>
+
+        <!--
+          사진 올리기 전에: python tools/prepare_photo.py 원본.jpg
+          → 위치(GPS) 등 메타데이터를 지우고 웹용 크기의 .webp 로 만들어
+            assets/images/gallery/ 에 저장하고, 붙여 넣을 코드를 출력합니다.
+        -->
+      </div>
+      
+      <nav class="pager" data-post-pager aria-label="같은 전시관의 다른 작품"></nav>
+    </article>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="../assets/js/posts.js"></script>
+  <script src="../assets/js/works.js"></script>
+  <script src="../assets/js/gallery.js"></script>
+  <script src="../assets/js/site.js"></script>
+  <script src="../assets/js/post.js"></script>
+</body>
+</html>

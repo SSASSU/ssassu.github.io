@@ -2,30 +2,26 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>테스트 게시글 · SSASSU</title>
   <meta name="description" content="블로그 게시 기능을 확인하기 위한 테스트 글입니다." />
-  <link rel="stylesheet" href="../assets/css/main.css" />
-  <script>
-    (function () {
-      var t;
-      try { t = localStorage.getItem("theme"); } catch (e) {}
-      if (!t) { t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
-      document.documentElement.setAttribute("data-theme", t);
-    })();
-  </script>
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <script src="../assets/js/theme-init.js"></script>
 </head>
-<body data-root="../">
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <div data-site-header></div>
 
-  <main>
-    <article class="article">
-      <header class="article__header container">
-        <div class="article__meta"><span class="post-card__cat">테스트</span><span>2026.12.04</span></div>
-        <h1 class="article__title">테스트 게시글</h1>
-      </header>
-      <hr class="article__divider" />
-      <div class="container"><div class="prose">
+  <main id="main">
+    <article class="post post--tech" data-post data-type="tech">
+      <header class="post-header" data-post-header></header>
+      <div class="post-layout">
+      <nav class="toc" data-post-toc aria-label="목차"></nav>
+      <div class="post-body article-body">
           <p>블로그 게시 기능을 확인하기 위한 <strong>테스트 글</strong>입니다.</p>
 
           <h2>확인할 것</h2>
@@ -36,20 +32,22 @@
           </ul>
 
           <h2>코드</h2>
-          <pre><code>echo "Hello, blog.ssassu.com"</code></pre>
+          <pre><code class="language-bash">echo "Hello, blog.ssassu.com"</code></pre>
 
           <h2>인용</h2>
           <blockquote>이 글이 보이면 게시에 성공한 것입니다.</blockquote>
-      </div></div>
-      <footer class="article__footer container">
-        <div class="post-card__tags"><span class="tag">테스트</span></div>
-        <p><a class="back-link" href="../writing.html">← 글 목록으로</a></p>
-      </footer>
+      </div>
+      </div>
+      <nav class="pager" data-post-pager aria-label="같은 전시관의 다른 작품"></nav>
     </article>
   </main>
 
   <div data-site-footer></div>
 
+  <script src="../assets/js/posts.js"></script>
+  <script src="../assets/js/works.js"></script>
+  <script src="../assets/js/gallery.js"></script>
   <script src="../assets/js/site.js"></script>
+  <script src="../assets/js/post.js"></script>
 </body>
 </html>

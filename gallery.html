@@ -2,35 +2,12 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>사진 · SSASSU</title>
-  <meta name="description" content="사진으로 담은 순간들" />
-  <link rel="stylesheet" href="assets/css/main.css" />
-  <script>
-    (function () {
-      var t;
-      try { t = localStorage.getItem("theme"); } catch (e) {}
-      if (!t) { t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
-      document.documentElement.setAttribute("data-theme", t);
-    })();
-  </script>
+  <title>사진관으로 이동합니다 · SSASSU</title>
+  <meta http-equiv="refresh" content="0; url=index.html?room=photo" />
+  <link rel="canonical" href="index.html?room=photo" />
+  <meta name="robots" content="noindex" />
 </head>
-<body data-root="">
-  <div data-site-header></div>
-
-  <main>
-    <section><div class="container">
-      <div class="gallery-intro"><p class="eyebrow">Photography</p><h1>사진</h1><p>사진을 누르면 크게 볼 수 있습니다.</p></div>
-      <div class="masonry" data-list="photos"></div>
-    </div></section>
-  </main>
-
-  <div data-site-footer></div>
-
-  <script src="assets/js/site.js"></script>
-  <script src="assets/js/posts.js"></script>
-  <script src="assets/js/works.js"></script>
-  <script src="assets/js/gallery.js"></script>
-  <script src="assets/js/lists.js"></script>
+<body>
+  <p><a href="index.html?room=photo">사진관으로 이동</a></p>
 </body>
 </html>
