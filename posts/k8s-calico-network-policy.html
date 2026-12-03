@@ -5,28 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Calico에서 Global Network Policy 설정 · SSASSU</title>
   <meta name="description" content="K8s 서비스에 대한 특정 IP접속 제한" />
-  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/main.css" />
   <script>
-    document.documentElement.setAttribute(
-      "data-theme",
-      localStorage.getItem("theme") || "light"
-    );
+    (function () {
+      var t;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) { t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
   </script>
 </head>
-<body>
+<body data-root="../">
   <div data-site-header></div>
 
   <main>
-    <div class="container">
-      <a class="back-link" href="../index.html">← 글 목록으로</a>
-
-      <article>
-        <header class="article-header">
-          <h1>Calico에서 Global Network Policy 설정</h1>
-          <div class="article-meta">2023.03.03 · Kubernetes, Calico</div>
-        </header>
-
-        <div class="article-body">
+    <article class="article">
+      <header class="article__header container">
+        <div class="article__meta"><span class="post-card__cat">Kubernetes</span><span>2023.03.03</span></div>
+        <h1 class="article__title">Calico에서 Global Network Policy 설정</h1>
+      </header>
+      <hr class="article__divider" />
+      <div class="container"><div class="prose">
           <h2>개요</h2>
           <p>상용에 구축된 사이트 측에서 서비스(웹 포탈)에 인가된 IP만 접속을 허용하도록 해달라는 요청이 있었다. Calico의 Global Network Policy로 조치를 했는데 내용은 아래와 같다.</p>
 
@@ -61,9 +60,12 @@ spec:
 NAME
 portal-netpol</code></pre>
           <p>적용 확인 후, 외부에서 허용된 IP에서만 접속되는지 테스트 해본다.</p>
-        </div>
-      </article>
-    </div>
+      </div></div>
+      <footer class="article__footer container">
+        <div class="post-card__tags"><span class="tag">Kubernetes</span><span class="tag">Calico</span></div>
+        <p><a class="back-link" href="../writing.html">← 글 목록으로</a></p>
+      </footer>
+    </article>
   </main>
 
   <div data-site-footer></div>

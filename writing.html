@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>글 · SSASSU</title>
+  <meta name="description" content="배운 것과 생각을 적은 글" />
+  <link rel="stylesheet" href="assets/css/main.css" />
+  <script>
+    (function () {
+      var t;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) { t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+</head>
+<body data-root="">
+  <div data-site-header></div>
+
+  <main>
+    <section><div class="container">
+      <div class="gallery-intro"><p class="eyebrow">Writing</p><h1>글</h1><p>배운 것과 생각을 적습니다.</p></div>
+      <div class="filter" data-filter></div>
+      <div class="post-list" style="margin-top:24px" data-posts></div>
+    </div></section>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="assets/js/site.js"></script>
+  <script src="assets/js/posts.js"></script>
+  <script src="assets/js/works.js"></script>
+  <script src="assets/js/gallery.js"></script>
+  <script src="assets/js/lists.js"></script>
+</body>
+</html>

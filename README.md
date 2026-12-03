@@ -2,20 +2,28 @@
 
 GitHub Pages로 운영하는 정적 블로그입니다. 빌드 도구 없이 순수 HTML/CSS/JS로 동작합니다.
 
+## 컨셉
+
+**공작**(손으로 만든 것)과 **사진**을 같은 비중으로 보여준다. 글은 그다음이다.
+
 ## 구조
 
-```
-.
-├── index.html              # 글 목록 (태그 필터 + 다크모드)
-├── about.html              # 소개 페이지
-├── posts/                  # 글 한 편 = HTML 파일 하나
-│   ├── welcome.html
-│   └── github-pages-guide.html
-└── assets/
-    ├── css/style.css       # 전체 스타일 (라이트/다크 테마 변수)
-    └── js/
-        ├── posts.js        # 글 목록 메타데이터
-        └── site.js         # 헤더/푸터 주입 + 테마 토글
+| 화면 | 파일 | 내용이 적힌 곳 |
+|---|---|---|
+| 첫 화면 | `index.html` | 아래 세 목록에서 자동으로 |
+| 공작 | `works.html`, `works/` | `assets/js/works.js` |
+| 사진 | `gallery.html` | `assets/js/gallery.js` |
+| 글 | `writing.html`, `posts/` | `assets/js/posts.js` |
+| 소개 | `about.html` | 파일 안 |
+
+공통 동작은 `assets/js/site.js`, 목록 그리기는 `assets/js/lists.js`, 디자인은 `assets/css/main.css`에 있다.
+
+## 새 공작 올리는 법
+
+작품 정보를 JSON으로 적고 실행한다. 형식은 `tools/new_work.py` 맨 위에 있다.
+
+```bash
+python tools/new_work.py 작품.json   # 사진 축소, 위치 정보 제거, 페이지 생성
 ```
 
 ## 새 글 쓰는 법
@@ -48,8 +56,8 @@ python3 -m http.server 8000
 
 ## 커스터마이즈
 
-- 사이트 이름: `assets/js/site.js`의 `SITE_TITLE`
-- 색상/테마: `assets/css/style.css` 상단의 CSS 변수
+- 사이트 이름: `assets/js/site.js`, `tools/page.py`, 각 HTML의 `SSASSU`
+- 색상/테마: `assets/css/main.css` 상단의 CSS 변수
 - 소개/연락처: `about.html`
 
 ## 재정비 요구사항

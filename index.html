@@ -4,95 +4,43 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SSASSU</title>
-  <meta name="description" content="사진으로 순간을, 글로 배운 것을 남기는 개인 블로그" />
-  <link rel="stylesheet" href="assets/css/style.css" />
+  <meta name="description" content="손으로 만든 것과 사진으로 담은 순간을 남기는 블로그" />
+  <link rel="stylesheet" href="assets/css/main.css" />
   <script>
-    // Avoid theme flash: apply saved theme before paint.
-    document.documentElement.setAttribute(
-      "data-theme",
-      localStorage.getItem("theme") || "light"
-    );
+    (function () {
+      var t;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) { t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
   </script>
 </head>
-<body>
+<body data-root="">
   <div data-site-header></div>
 
   <main>
-    <div class="container">
-      <h1 class="page-title">글 목록</h1>
-      <p class="page-subtitle">생각과 기록을 남기는 공간입니다.</p>
-
-      <div class="tag-filter" id="tag-filter"></div>
-      <div class="post-list" id="post-list"></div>
-    </div>
+    <section class="hero"><div class="container">
+      <p class="eyebrow">Making &amp; Photography</p>
+      <h1>만들고, 찍고, 기록합니다</h1>
+      <p>손으로 만든 것과 사진으로 담은 순간을 남깁니다.</p>
+      <div class="hero__actions"><a class="btn btn--accent" href="works.html">공작 보기</a><a class="btn" href="gallery.html">사진 보기</a></div>
+    </div></section>
+    <section class="section"><div class="container duo">
+      <div><div class="section__head"><h2>공작</h2><a href="works.html">전체 보기 →</a></div><div class="thumbs" data-list="home-works"></div></div>
+      <div><div class="section__head"><h2>사진</h2><a href="gallery.html">전체 보기 →</a></div><div class="thumbs" data-list="home-photos"></div></div>
+    </div></section>
+    <section class="section"><div class="container">
+      <div class="section__head"><h2>글</h2><a href="writing.html">전체 보기 →</a></div>
+      <div class="post-list" data-list="home-posts"></div>
+    </div></section>
   </main>
 
   <div data-site-footer></div>
 
-  <script src="assets/js/posts.js"></script>
   <script src="assets/js/site.js"></script>
-  <script>
-    (function () {
-      const listEl = document.getElementById("post-list");
-      const filterEl = document.getElementById("tag-filter");
-
-      const allTags = [...new Set(POSTS.flatMap((p) => p.tags))].sort();
-      let activeTag = "전체";
-
-      // 제목 등에 <, & 가 있어도 글자 그대로 보이게 한다.
-      const esc = (s) =>
-        s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-      POSTS.sort((a, b) => b.date.localeCompare(a.date));
-
-      function formatDate(iso) {
-        const d = new Date(iso);
-        return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(
-          d.getDate()
-        ).padStart(2, "0")}`;
-      }
-
-      function renderFilter() {
-        const tags = ["전체", ...allTags];
-        filterEl.innerHTML = tags
-          .map(
-            (t) =>
-              `<button class="${t === activeTag ? "active" : ""}" data-tag="${esc(t)}">${esc(t)}</button>`
-          )
-          .join("");
-        filterEl.querySelectorAll("button").forEach((b) =>
-          b.addEventListener("click", () => {
-            activeTag = b.dataset.tag;
-            renderFilter();
-            renderList();
-          })
-        );
-      }
-
-      function renderList() {
-        const posts = POSTS.filter(
-          (p) => activeTag === "전체" || p.tags.includes(activeTag)
-        );
-        if (posts.length === 0) {
-          listEl.innerHTML = `<p class="empty">아직 글이 없습니다.</p>`;
-          return;
-        }
-        listEl.innerHTML = posts
-          .map(
-            (p) => `
-          <a class="post-card" href="posts/${p.slug}.html">
-            <h2>${esc(p.title)}</h2>
-            <div class="post-meta">${formatDate(p.date)}</div>
-            <p>${esc(p.excerpt)}</p>
-            <div class="post-tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
-          </a>`
-          )
-          .join("");
-      }
-
-      renderFilter();
-      renderList();
-    })();
-  </script>
+  <script src="assets/js/posts.js"></script>
+  <script src="assets/js/works.js"></script>
+  <script src="assets/js/gallery.js"></script>
+  <script src="assets/js/lists.js"></script>
 </body>
 </html>

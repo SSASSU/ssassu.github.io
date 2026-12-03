@@ -4,32 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>소개 · SSASSU</title>
-  <meta name="description" content="블로그 소개 페이지" />
-  <link rel="stylesheet" href="assets/css/style.css" />
+  <meta name="description" content="SSASSU 소개" />
+  <link rel="stylesheet" href="assets/css/main.css" />
   <script>
-    document.documentElement.setAttribute(
-      "data-theme",
-      localStorage.getItem("theme") || "light"
-    );
+    (function () {
+      var t;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) { t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
   </script>
 </head>
-<body>
+<body data-root="">
   <div data-site-header></div>
 
   <main>
-    <div class="container">
-      <h1 class="page-title">소개</h1>
-      <div class="about-body">
-        <p>안녕하세요! 이 블로그는 GitHub Pages로 운영하는 개인 공간입니다.</p>
-        <p>
-          개발하며 배운 것, 일상의 생각을 기록합니다. 자유롭게 둘러보세요.
-        </p>
-        <p>
-          연락: <a href="mailto:pururoong@gmail.com">pururoong@gmail.com</a> ·
-          <a href="https://github.com/SSASSU" target="_blank" rel="noopener">GitHub</a>
-        </p>
+    <section class="page"><div class="container"><div class="page__inner">
+      <h1>소개</h1>
+      <div class="prose">
+        <p>무언가를 만들고, 사진을 찍습니다. 그 과정과 결과를 이곳에 남깁니다.</p>
+        <p>연락: <a href="mailto:pururoong@gmail.com">pururoong@gmail.com</a> · <a href="https://github.com/SSASSU" target="_blank" rel="noopener">GitHub</a></p>
       </div>
-    </div>
+    </div></div></section>
   </main>
 
   <div data-site-footer></div>

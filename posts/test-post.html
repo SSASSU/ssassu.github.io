@@ -5,28 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>테스트 게시글 · SSASSU</title>
   <meta name="description" content="블로그 게시 기능을 확인하기 위한 테스트 글입니다." />
-  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/main.css" />
   <script>
-    document.documentElement.setAttribute(
-      "data-theme",
-      localStorage.getItem("theme") || "light"
-    );
+    (function () {
+      var t;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) { t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
   </script>
 </head>
-<body>
+<body data-root="../">
   <div data-site-header></div>
 
   <main>
-    <div class="container">
-      <a class="back-link" href="../index.html">← 글 목록으로</a>
-
-      <article>
-        <header class="article-header">
-          <h1>테스트 게시글</h1>
-          <div class="article-meta">2026.12.04 · 테스트</div>
-        </header>
-
-        <div class="article-body">
+    <article class="article">
+      <header class="article__header container">
+        <div class="article__meta"><span class="post-card__cat">테스트</span><span>2026.12.04</span></div>
+        <h1 class="article__title">테스트 게시글</h1>
+      </header>
+      <hr class="article__divider" />
+      <div class="container"><div class="prose">
           <p>블로그 게시 기능을 확인하기 위한 <strong>테스트 글</strong>입니다.</p>
 
           <h2>확인할 것</h2>
@@ -41,9 +40,12 @@
 
           <h2>인용</h2>
           <blockquote>이 글이 보이면 게시에 성공한 것입니다.</blockquote>
-        </div>
-      </article>
-    </div>
+      </div></div>
+      <footer class="article__footer container">
+        <div class="post-card__tags"><span class="tag">테스트</span></div>
+        <p><a class="back-link" href="../writing.html">← 글 목록으로</a></p>
+      </footer>
+    </article>
   </main>
 
   <div data-site-footer></div>
