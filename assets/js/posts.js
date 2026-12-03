@@ -3,6 +3,13 @@
 // Newest first. `slug` must match the HTML filename in /posts/ (without .html).
 const POSTS = [
   {
+    slug: "test-post",
+    title: "테스트 게시글",
+    date: "2026-12-04",
+    tags: ["테스트"],
+    excerpt: "블로그 게시 기능을 확인하기 위한 테스트 글입니다.",
+  },
+  {
     slug: "k8s-calico-network-policy",
     title: "Calico에서 Global Network Policy 설정",
     date: "2023-03-03",
