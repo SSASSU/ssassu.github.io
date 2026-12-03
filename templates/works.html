@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!--
+  ── 공작 글 템플릿 ──────────────────────────────────────────
+  가장 쉬운 방법: 본문만 파일로 쓰고 도구로 만들기
+       python tools/new_work.py 작품.json   (형식은 tools/new_work.py 맨 위 설명)
+       → 사진 변환, works/<slug>.html, assets/js/works.js 등록까지 한 번에
+  직접 만들 때:
+  1. 이 파일을 works/글주소.html 로 복사하세요. (예: works/my-work.html)
+  2. <title> 과 description 을 고치고, 아래 본문(article-body)만 바꿔 쓰세요.
+  3. assets/js/works.js 맨 위에 항목을 추가하세요:
+       { slug: "my-work", title: "제목", date: "2026-12-03",
+         category: "목공", summary: "한 줄 소개" },
+  제목·날짜·태그는 목록 파일에서 읽어 자동으로 표시됩니다.
+-->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>공작 제목 · SSASSU</title>
+  <meta name="description" content="공작 한 줄 소개" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <script src="../assets/js/theme-init.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <div data-site-header></div>
+
+  <main id="main">
+    <article class="post post--works" data-post data-type="works">
+      <header class="post-header" data-post-header></header>
+
+      <div class="post-body article-body">
+
+        <!-- 대표 사진. tools/new_work.py 를 쓰면 사진 변환부터 이 페이지까지 자동으로 만들어집니다 -->
+        <figure class="wide">
+          <img src="../assets/images/gallery/light-and-shadow.webp" width="1600" height="1000" alt="작품 대표 사진" fetchpriority="high" decoding="async" />
+        </figure>
+
+        <!-- 미술관 작품 라벨처럼: 재료와 도구 -->
+        <dl class="work-specs">
+          <div><dt>재료</dt><dd>호두나무, 오일 마감</dd></div>
+          <div><dt>도구</dt><dd>톱, 끌, 사포</dd></div>
+        </dl>
+
+        <h2>만드는 과정</h2>
+        <h3>1. 재단</h3>
+        <p>단계마다 무엇을 했는지 적고, 사진이 있으면 아래처럼 겁니다.</p>
+        <figure>
+          <img src="../assets/images/gallery/quiet-city.webp" width="1600" height="1000" alt="과정 사진" loading="lazy" decoding="async" />
+          <figcaption><strong>1. 재단</strong></figcaption>
+        </figure>
+
+        <h3>2. 조립</h3>
+        <p>설명을 이어서 적습니다.</p>
+
+        <h2>완성</h2>
+        <div class="photo-grid">
+          <figure><img src="../assets/images/gallery/light-and-shadow.webp" width="1600" height="1000" alt="완성 사진 1" loading="lazy" decoding="async" /></figure>
+          <figure><img src="../assets/images/gallery/quiet-city.webp" width="1600" height="1000" alt="완성 사진 2" loading="lazy" decoding="async" /></figure>
+        </div>
+      </div>
+
+      <nav class="pager" data-post-pager aria-label="같은 전시관의 다른 작품"></nav>
+    </article>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="../assets/js/posts.js"></script>
+  <script src="../assets/js/works.js"></script>
+  <script src="../assets/js/gallery.js"></script>
+  <script src="../assets/js/site.js"></script>
+  <script src="../assets/js/post.js"></script>
+</body>
+</html>

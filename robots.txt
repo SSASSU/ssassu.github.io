@@ -3,4 +3,4 @@ Allow: /
 Disallow: /templates/
 Disallow: /tools/
 
-Sitemap: https://ssassu.github.io/sitemap.xml
+Sitemap: https://blog.ssassu.com/sitemap.xml

@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 <!--
   ── 일기 글 템플릿 ──────────────────────────────────────────
+  가장 쉬운 방법: 본문만 파일로 쓰고 도구로 만들기
+       python tools/new_post.py --type diary --slug 2026-12-03 --title "제목" \
+           --tags "일상" --excerpt "한 줄 소개" --body 본문.html --weather "맑음" --mood "평온"
+  직접 만들 때:
   1. 이 파일을 posts/글주소.html 로 복사하세요. (예: posts/2026-12-03.html)
   2. <title> 과 description 을 고치고, 아래 본문(article-body)만 바꿔 쓰세요.
   3. assets/js/posts.js 맨 위에 항목을 추가하세요:
        { slug: "2026-12-03", type: "diary", title: "제목",
          date: "2026-12-03", tags: ["태그"], excerpt: "한 줄 소개",
          weather: "맑음", mood: "평온" },
-  제목·날짜·태그는 posts.js 에서 읽어 자동으로 표시됩니다.
+  제목·날짜·태그는 목록 파일에서 읽어 자동으로 표시됩니다.
 -->
 <html lang="ko">
 <head>
@@ -15,7 +19,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>일기 제목 · My Blog</title>
+  <title>일기 제목 · SSASSU</title>
   <meta name="description" content="일기 한 줄 소개" />
   <meta name="robots" content="noindex" />
   <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
@@ -58,6 +62,8 @@
   <div data-site-footer></div>
 
   <script src="../assets/js/posts.js"></script>
+  <script src="../assets/js/works.js"></script>
+  <script src="../assets/js/gallery.js"></script>
   <script src="../assets/js/site.js"></script>
   <script src="../assets/js/post.js"></script>
 </body>

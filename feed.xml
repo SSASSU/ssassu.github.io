@@ -1,16 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>My Blog</title>
-    <link>https://ssassu.github.io/</link>
-    <description>기술과 사진, 그리고 일상을 전시합니다.</description>
+    <title>SSASSU</title>
+    <link>https://blog.ssassu.com/</link>
+    <description>손으로 만든 것과 사진으로 담은 순간을 남깁니다.</description>
     <language>ko</language>
-    <atom:link href="https://ssassu.github.io/feed.xml" rel="self" type="application/rss+xml" />
-    <lastBuildDate>Tue, 16 Jun 2026 03:00:00 GMT</lastBuildDate>
+    <atom:link href="https://blog.ssassu.com/feed.xml" rel="self" type="application/rss+xml" />
+    <lastBuildDate>Fri, 04 Dec 2026 03:00:00 GMT</lastBuildDate>
+    <item>
+      <title>테스트 게시글</title>
+      <link>https://blog.ssassu.com/posts/test-post.html</link>
+      <guid isPermaLink="true">https://blog.ssassu.com/posts/test-post.html</guid>
+      <pubDate>Fri, 04 Dec 2026 03:00:00 GMT</pubDate>
+      <description>블로그 게시 기능을 확인하기 위한 테스트 글입니다.</description>
+      <category>기술</category>
+      <category>테스트</category>
+    </item>
     <item>
       <title>빛과 그림자, 도시의 고요</title>
-      <link>https://ssassu.github.io/posts/light-and-shadow.html</link>
-      <guid isPermaLink="true">https://ssassu.github.io/posts/light-and-shadow.html</guid>
+      <link>https://blog.ssassu.com/posts/light-and-shadow.html</link>
+      <guid isPermaLink="true">https://blog.ssassu.com/posts/light-and-shadow.html</guid>
       <pubDate>Tue, 16 Jun 2026 03:00:00 GMT</pubDate>
       <description>일상의 작은 틈새에서 발견한 대비와, 바쁜 도심 속 잠깐의 멈춤.</description>
       <category>사진</category>
@@ -19,8 +28,8 @@
     </item>
     <item>
       <title>블로그를 시작하며</title>
-      <link>https://ssassu.github.io/posts/welcome.html</link>
-      <guid isPermaLink="true">https://ssassu.github.io/posts/welcome.html</guid>
+      <link>https://blog.ssassu.com/posts/welcome.html</link>
+      <guid isPermaLink="true">https://blog.ssassu.com/posts/welcome.html</guid>
       <pubDate>Fri, 12 Jun 2026 03:00:00 GMT</pubDate>
       <description>GitHub Pages로 만든 첫 블로그입니다. 어떻게 만들었고 앞으로 무엇을 쓸지 간단히 적어봅니다.</description>
       <category>일기</category>
@@ -29,13 +38,23 @@
     </item>
     <item>
       <title>GitHub Pages로 블로그 배포하기</title>
-      <link>https://ssassu.github.io/posts/github-pages-guide.html</link>
-      <guid isPermaLink="true">https://ssassu.github.io/posts/github-pages-guide.html</guid>
+      <link>https://blog.ssassu.com/posts/github-pages-guide.html</link>
+      <guid isPermaLink="true">https://blog.ssassu.com/posts/github-pages-guide.html</guid>
       <pubDate>Thu, 11 Jun 2026 03:00:00 GMT</pubDate>
       <description>username.github.io 저장소를 만들고 정적 사이트를 배포하는 방법을 단계별로 정리했습니다.</description>
       <category>기술</category>
       <category>GitHub</category>
       <category>튜토리얼</category>
+    </item>
+    <item>
+      <title>Calico에서 Global Network Policy 설정</title>
+      <link>https://blog.ssassu.com/posts/k8s-calico-network-policy.html</link>
+      <guid isPermaLink="true">https://blog.ssassu.com/posts/k8s-calico-network-policy.html</guid>
+      <pubDate>Fri, 03 Mar 2023 03:00:00 GMT</pubDate>
+      <description>K8s 서비스에 대한 특정 IP접속 제한</description>
+      <category>기술</category>
+      <category>Kubernetes</category>
+      <category>Calico</category>
     </item>
   </channel>
 </rss>

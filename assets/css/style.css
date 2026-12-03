@@ -336,6 +336,20 @@ main {
   border-top: 1px solid var(--line);
 }
 
+.site-footer-links {
+  display: flex;
+  gap: 18px;
+}
+
+.site-footer-links a {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.site-footer-links a:hover {
+  color: var(--ink);
+}
+
 .site-footer-inner {
   max-width: var(--wide);
   margin: 0 auto;
@@ -1296,43 +1310,55 @@ a.post-room:hover {
 
 /* ── 7. 사진 글 ─────────────────────────────────────────────── */
 
-.post--photo {
+.post--photo,
+.post--works {
   --measure: 1160px;
 }
 
-.post--photo .post-header {
+.post--photo .post-header,
+.post--works .post-header {
   max-width: 760px;
   margin-left: auto;
   margin-right: auto;
   text-align: center;
 }
 
-.post--photo .post-tags {
+.post--photo .post-tags,
+.post--works .post-tags {
   justify-content: center;
 }
 
 .post--photo .article-body > p,
+.post--works .article-body > p,
 .post--photo .article-body > h2,
+.post--works .article-body > h2,
 .post--photo .article-body > h3,
+.post--works .article-body > h3,
 .post--photo .article-body > blockquote,
+.post--works .article-body > blockquote,
 .post--photo .article-body > ul,
-.post--photo .article-body > ol {
+.post--works .article-body > ul,
+.post--photo .article-body > ol,
+.post--works .article-body > ol {
   max-width: 640px;
   margin-left: auto;
   margin-right: auto;
 }
 
 /* 사진 한 장 = 액자 하나 */
-.post--photo figure {
+.post--photo figure,
+.post--works figure {
   max-width: 940px;
   margin: clamp(56px, 9vw, 112px) auto;
 }
 
-.post--photo figure.wide {
+.post--photo figure.wide,
+.post--works figure.wide {
   max-width: none;
 }
 
-.post--photo figure img {
+.post--photo figure img,
+.post--works figure img {
   width: 100%;
   padding: clamp(10px, 3.2vw, 44px);
   background: var(--mat);
@@ -1342,11 +1368,13 @@ a.post-room:hover {
   cursor: zoom-in;
 }
 
-[data-style="luminous"] .post--photo figure img {
+[data-style="luminous"] .post--photo figure img,
+[data-style="luminous"] .post--works figure img {
   padding: 0;
 }
 
-.post--photo figcaption {
+.post--photo figcaption,
+.post--works figcaption {
   max-width: 46ch;
   margin-top: 22px;
   color: var(--ink-soft);
@@ -1354,7 +1382,8 @@ a.post-room:hover {
   line-height: 1.7;
 }
 
-.post--photo figcaption strong {
+.post--photo figcaption strong,
+.post--works figcaption strong {
   display: block;
   color: var(--ink);
   font-family: var(--font-display);
@@ -1371,61 +1400,136 @@ a.post-room:hover {
   align-items: start;
 }
 
-.post--photo .photo-grid figure {
+.post--photo .photo-grid figure,
+.post--works .photo-grid figure {
   margin: 0;
 }
 
 .lightbox {
-  width: 100vw;
-  max-width: 100vw;
-  height: 100vh;
-  max-height: 100vh;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 8, 8, 0.94);
   color: #f2efe9;
 }
 
-.lightbox::backdrop {
-  background: rgba(8, 8, 8, 0.92);
+.lightbox[hidden] {
+  display: none;
+}
+
+html.is-locked {
+  overflow: hidden;
 }
 
 .lightbox-figure {
   display: grid;
   place-items: center;
   gap: 16px;
+  width: 100%;
   height: 100%;
   margin: 0;
-  padding: 48px 24px;
+  padding: 56px 72px;
   cursor: zoom-out;
 }
 
 .lightbox img {
-  max-width: 94vw;
-  max-height: 82vh;
+  max-width: 100%;
+  max-height: calc(100vh - 160px);
   object-fit: contain;
+  cursor: default;
 }
 
 .lightbox figcaption {
   max-width: 60ch;
   color: #bdb6ab;
   font-size: 0.9rem;
+  line-height: 1.6;
   text-align: center;
 }
 
-.lightbox-close {
+.lightbox figcaption:empty {
+  display: none;
+}
+
+.lightbox-btn {
   position: fixed;
-  top: 16px;
-  right: 16px;
   padding: 6px 14px;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
-  background: transparent;
+  background: rgba(0, 0, 0, 0.3);
   color: inherit;
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
+}
+
+.lightbox-btn:hover {
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.lightbox-close {
+  top: 16px;
+  right: 16px;
+}
+
+.lightbox-prev,
+.lightbox-next {
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.lightbox-prev {
+  left: 16px;
+}
+
+.lightbox-next {
+  right: 16px;
+}
+
+@media (max-width: 640px) {
+  .lightbox-figure {
+    padding: 56px 12px;
+  }
+
+  .lightbox-prev,
+  .lightbox-next {
+    top: auto;
+    bottom: 16px;
+    margin-top: 0;
+  }
+}
+
+/* 공작: 재료·도구를 미술관 작품 라벨처럼 */
+.work-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px 40px;
+  max-width: 640px;
+  margin: clamp(40px, 6vw, 64px) auto;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.work-specs dt {
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.work-specs dd {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  line-height: 1.6;
 }
 
 /* ── 8. 일기 글 ─────────────────────────────────────────────── */

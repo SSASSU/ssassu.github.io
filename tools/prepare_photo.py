@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
-"""사진을 블로그에 올리기 전에 정리합니다.
+"""사진을 블로그용으로 변환: 회전 보정, 긴 변 1600px, WebP, 메타데이터(GPS 포함) 제거.
 
-  - 위치(GPS), 카메라 일련번호 등 메타데이터(EXIF/XMP)를 모두 지웁니다.
-  - 휴대폰 사진의 회전 정보는 실제 픽셀에 반영한 뒤 지웁니다.
-  - 긴 변을 최대 2000px로 줄이고 WebP로 저장합니다.
-
-사용법:
-  python3 tools/prepare_photo.py 원본.jpg [원본2.heic ...] [--max 2000] [--quality 82]
-
-결과는 assets/images/photos/ 에 같은 이름의 .webp 로 저장됩니다.
-필요한 것: Pillow  (pip install Pillow)
+사용법: python tools/prepare_photo.py 원본.jpg [다른사진.png ...] [--max 1600] [--quality 82]
+결과:   assets/images/gallery/<파일명>.webp
+        사진관에 한 장으로 걸 때 gallery.js 에 붙여 넣을 줄과,
+        글 본문·표지에 쓸 코드도 함께 출력합니다.
+필요한 것: Pillow (pip install Pillow)
 """
 import argparse
+import datetime
 import sys
 from pathlib import Path
 
@@ -20,47 +17,52 @@ try:
 except ImportError:
     sys.exit("Pillow가 필요합니다: pip install Pillow")
 
-OUT_DIR = Path(__file__).resolve().parent.parent / "assets" / "images" / "photos"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets" / "images" / "gallery"
 
 
-def prepare(src: Path, max_side: int, quality: int) -> Path:
-    with Image.open(src) as im:
-        im = ImageOps.exif_transpose(im)  # 회전 정보를 픽셀에 반영
-        if im.mode not in ("RGB", "RGBA"):
-            im = im.convert("RGB")
-        im.thumbnail((max_side, max_side), Image.LANCZOS)
+def convert(src, out=OUT, name=None, max_side=1600, quality=82):
+    """사진 한 장을 변환해 저장하고 (저장 경로, (가로, 세로))를 돌려준다."""
+    img = ImageOps.exif_transpose(Image.open(src))  # 휴대폰 회전 정보를 픽셀에 반영
+    transparent = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
+    img = img.convert("RGBA" if transparent else "RGB")
+    img.thumbnail((max_side, max_side), Image.LANCZOS)
+    clean = Image.new(img.mode, img.size)
+    clean.paste(img)  # 픽셀만 옮겨서 메타데이터를 남기지 않는다
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    stem = (name or Path(src).stem).lower().replace(" ", "-")
+    dst = out / (stem + ".webp")
+    clean.save(dst, "WEBP", quality=quality, method=6)
+    print(f"{dst.name}: {clean.size[0]}x{clean.size[1]}, {dst.stat().st_size // 1024} KB")
+    return dst, clean.size
 
-        # 픽셀만 새 이미지로 옮겨 메타데이터가 따라오지 않게 한다
-        clean = Image.new(im.mode, im.size)
-        clean.paste(im)
 
-        OUT_DIR.mkdir(parents=True, exist_ok=True)
-        dst = OUT_DIR / (src.stem.lower().replace(" ", "-") + ".webp")
-        clean.save(dst, "WEBP", quality=quality, method=6)
-        return dst
+def has_metadata(path):
+    with Image.open(path) as im:
+        return bool(im.info.get("exif") or im.info.get("xmp") or len(im.getexif()))
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="사진 메타데이터 제거 + WebP 변환")
-    parser.add_argument("files", nargs="+", type=Path)
-    parser.add_argument("--max", type=int, default=2000, help="긴 변 최대 픽셀 (기본 2000)")
-    parser.add_argument("--quality", type=int, default=82, help="WebP 품질 0-100 (기본 82)")
-    args = parser.parse_args()
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("files", nargs="+", type=Path)
+    p.add_argument("--max", type=int, default=1600, help="긴 변 최대 픽셀 (기본 1600)")
+    p.add_argument("--quality", type=int, default=82, help="WebP 품질 0-100 (기본 82)")
+    a = p.parse_args()
 
-    for src in args.files:
+    today = datetime.date.today().isoformat()
+    for src in a.files:
         if not src.is_file():
             print(f"건너뜀 (파일 없음): {src}")
             continue
-        dst = prepare(src, args.max, args.quality)
-        with Image.open(dst) as check:
-            w, h = check.size
-            leftover = bool(check.info.get("exif") or check.info.get("xmp"))
-        kb_in, kb_out = src.stat().st_size // 1024, dst.stat().st_size // 1024
-        status = "메타데이터 남음!" if leftover else "메타데이터 없음"
-        rel = dst.relative_to(OUT_DIR.parent.parent.parent)
-        print(f"{src.name} → {rel}  {w}x{h}  {kb_in}KB → {kb_out}KB  ({status})")
-        print(f'    본문:  <img src="../{rel}" width="{w}" height="{h}" alt="사진 설명" loading="lazy" decoding="async" />')
-        print(f'    표지:  cover: "{rel}",')
+        dst, (w, h) = convert(src, max_side=a.max, quality=a.quality)
+        if has_metadata(dst):
+            sys.exit(f"메타데이터가 남았습니다: {dst} — 올리지 마세요")
+        rel = dst.relative_to(ROOT).as_posix()
+        print("    메타데이터 없음 (위치 정보 제거됨)")
+        print(f'    사진관에 한 장으로 (gallery.js):  {{ filename: "{dst.name}", title: "제목", place: "", date: "{today}", story: "" }},')
+        print(f'    글 본문:  <figure><img src="../{rel}" width="{w}" height="{h}" alt="사진 설명" loading="lazy" decoding="async" /></figure>')
+        print(f'    글 표지 (posts.js):  cover: "{rel}",')
 
 
 if __name__ == "__main__":

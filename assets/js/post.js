@@ -1,26 +1,28 @@
 // ─────────────────────────────────────────────────────────────
 //  글 페이지: posts.js 의 정보로 머리말을 그리고, 글 종류별 기능을 켠다.
 //    tech  → 읽는 시간, 목차, 코드 복사 버튼
-//    photo → 넓은 전시 레이아웃, 사진 크게 보기
+//    photo → 넓은 전시 레이아웃 (사진 크게 보기는 site.js)
 //    diary → 날짜 표지, 날씨·기분
+//    works → 공작: 분류, 한 줄 소개, 재료·도구 라벨
 // ─────────────────────────────────────────────────────────────
 (function () {
-  const { esc, url, image, formatDate, parseDate, WEEKDAYS, rooms, posts } = window.Site;
+  const { esc, url, image, formatDate, parseDate, WEEKDAYS, rooms, collection } = window.Site;
 
   const article = document.querySelector("[data-post]");
   if (!article) return;
 
   const slug = decodeURIComponent(location.pathname.split("/").pop().replace(/\.html$/, ""));
-  const meta = posts().find((p) => p.slug === slug);
+  const here = location.pathname.replace(/\/+$/, "");
+  const meta = collection().find((p) => p.href && new URL(p.href).pathname === here);
   const type = (meta && meta.type) || article.dataset.type || "tech";
   const room = rooms()[type] || { label: type, room: type, en: "" };
 
   // 헤더 메뉴가 현재 전시관을 표시할 수 있게 먼저 정해 둔다.
   document.body.dataset.type = type;
 
-  // 이미지 CDN 을 설정했다면 본문의 assets/images/ 사진을 CDN 주소로 바꾼다.
-  if (window.Site.config.imageCdn) {
-    const local = url("assets/images/");
+  // gallery.js 에서 이미지 CDN 을 켰다면 본문의 assets/images/ 사진을 CDN 주소로 바꾼다.
+  const local = url("assets/images/");
+  if (image("assets/images/") !== local) {
     article.querySelectorAll("img").forEach((img) => {
       if (img.src.startsWith(local)) img.src = image(img.src.slice(window.Site.root.length));
     });
@@ -63,6 +65,14 @@
         <h1 class="post-title">${esc(meta.title)}</h1>
         ${extras ? `<p class="diary-extras">${extras}</p>` : ""}
         ${tags}`;
+    }
+
+    if (type === "works") {
+      return `
+        ${roomLink}
+        <h1 class="post-title">${esc(meta.title)}</h1>
+        <p class="post-meta">${meta.category ? `${esc(meta.category)} · ` : ""}<time datetime="${esc(meta.date)}">${esc(formatDate(meta.date))}</time></p>
+        ${meta.excerpt ? `<p class="post-lede">${esc(meta.excerpt)}</p>` : ""}`;
     }
 
     if (type === "photo") {
@@ -157,55 +167,16 @@
     });
   }
 
-  // ── 사진: 크게 보기 ──────────────────────────────────
-  function enableLightbox() {
-    const images = [...article.querySelectorAll("figure img")];
-    if (!images.length || typeof HTMLDialogElement === "undefined") return;
-
-    const dialog = document.createElement("dialog");
-    dialog.className = "lightbox";
-    dialog.innerHTML = `
-      <figure class="lightbox-figure">
-        <img alt="" />
-        <figcaption></figcaption>
-      </figure>
-      <button class="lightbox-close" type="button" aria-label="닫기">닫기</button>`;
-    document.body.appendChild(dialog);
-    const big = dialog.querySelector("img");
-    const caption = dialog.querySelector("figcaption");
-
-    images.forEach((img) => {
-      img.tabIndex = 0;
-      img.setAttribute("role", "button");
-      img.setAttribute("aria-label", (img.alt || "사진") + " 크게 보기");
-      const open = () => {
-        big.src = img.currentSrc || img.src;
-        big.alt = img.alt;
-        const fc = img.closest("figure").querySelector("figcaption");
-        caption.textContent = fc ? fc.textContent.trim() : "";
-        dialog.showModal();
-      };
-      img.addEventListener("click", open);
-      img.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open();
-        }
-      });
-    });
-    dialog.addEventListener("click", () => dialog.close());
-  }
-
   // ── 같은 전시관의 이전 / 다음 글 ─────────────────────
   function renderPager() {
     const target = document.querySelector("[data-post-pager]");
     if (!target || !meta) return;
-    const list = posts().filter((p) => p.type === type).sort((a, b) => parseDate(b.date) - parseDate(a.date));
-    const i = list.findIndex((p) => p.slug === slug);
+    const list = collection().filter((p) => p.type === type && p.href);
+    const i = list.indexOf(meta);
     const newer = list[i - 1];
     const older = list[i + 1];
     const link = (p, label, cls) => p
-      ? `<a class="pager-link ${cls}" href="${esc(url("posts/" + p.slug + ".html"))}"><span>${label}</span><strong>${esc(p.title)}</strong></a>`
+      ? `<a class="pager-link ${cls}" href="${esc(p.href)}"><span>${label}</span><strong>${esc(p.title)}</strong></a>`
       : `<span class="pager-link ${cls} is-empty"></span>`;
     target.innerHTML = `
       ${link(older, "이전 작품", "pager-prev")}
@@ -222,7 +193,6 @@
       const toc = document.querySelector("[data-post-toc]");
       if (toc) toc.remove();
     }
-    if (type === "photo") enableLightbox();
     renderPager();
   });
 })();

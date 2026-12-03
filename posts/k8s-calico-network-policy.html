@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Calico에서 Global Network Policy 설정 · SSASSU</title>
+  <meta name="description" content="K8s 서비스에 대한 특정 IP접속 제한" />
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <script src="../assets/js/theme-init.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <div data-site-header></div>
+
+  <main id="main">
+    <article class="post post--tech" data-post data-type="tech">
+      <header class="post-header" data-post-header></header>
+      <div class="post-layout">
+      <nav class="toc" data-post-toc aria-label="목차"></nav>
+      <div class="post-body article-body">
+          <h2>개요</h2>
+          <p>상용에 구축된 사이트 측에서 서비스(웹 포탈)에 인가된 IP만 접속을 허용하도록 해달라는 요청이 있었다. Calico의 Global Network Policy로 조치를 했는데 내용은 아래와 같다.</p>
+
+          <h2>Global Network Policy 적용하기</h2>
+          <p>특정 서비스에만 정책을 적용할 수 있도록 레이블을 지정한다.</p>
+
+          <h3>[service-netpol.yaml]</h3>
+          <pre><code class="language-yaml">apiVersion: projectcalico.org/v3
+kind: GlobalNetworkPolicy
+metadata:
+  name: portal-netpol
+spec:
+  selector: app.kubernetes.io/name == 'portal'
+  types:
+    - Ingress
+  ingress:
+    - action: Allow
+      protocol: TCP
+      source:
+        nets:
+          - 192.168.16.50/32
+          - 192.168.16.201/32
+      destination:
+        ports:
+          - 8080</code></pre>
+
+          <h3>[정책 적용]</h3>
+          <pre><code class="language-bash">calicoctl apply -f service-netpol.yaml</code></pre>
+
+          <h3>[정책 확인]</h3>
+          <pre><code class="language-bash"># calicoctl get GlobalNetworkPolicy
+NAME
+portal-netpol</code></pre>
+          <p>적용 확인 후, 외부에서 허용된 IP에서만 접속되는지 테스트 해본다.</p>
+      </div>
+      </div>
+      <nav class="pager" data-post-pager aria-label="같은 전시관의 다른 작품"></nav>
+    </article>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="../assets/js/posts.js"></script>
+  <script src="../assets/js/works.js"></script>
+  <script src="../assets/js/gallery.js"></script>
+  <script src="../assets/js/site.js"></script>
+  <script src="../assets/js/post.js"></script>
+</body>
+</html>

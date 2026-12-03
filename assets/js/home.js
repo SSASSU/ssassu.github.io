@@ -6,7 +6,7 @@
 //    ?q=검색어                 제목·소개·태그 검색 ("#태그"도 가능)
 // ─────────────────────────────────────────────────────────────
 (function () {
-  const { esc, url, image, formatDate, parseDate, rooms, posts } = window.Site;
+  const { esc, url, image, formatDate, parseDate, rooms, collection } = window.Site;
 
   const el = {
     wall: document.getElementById("wall"),
@@ -20,11 +20,6 @@
   };
 
   const ROOM_KEYS = Object.keys(rooms());
-  const ROOM_INTRO = {
-    tech: "만들고, 부딪히고, 해결한 기록.",
-    photo: "멈춰 서서 바라본 장면들.",
-    diary: "하루의 온도를 남겨 둔 페이지.",
-  };
 
   // ── 상태 (주소창과 동기화) ─────────────────────────────
   function readState() {
@@ -56,7 +51,8 @@
   }
 
   // ── 데이터 ─────────────────────────────────────────────
-  const ALL = posts().slice().sort((a, b) => parseDate(b.date) - parseDate(a.date));
+  // 글 + 공작 + 사진 한 장을 날짜순으로 (site.js 의 collection)
+  const ALL = collection();
 
   function inRoom(p, room) {
     return room === "all" || p.type === room;
@@ -70,7 +66,7 @@
   function matchesQuery(p, q) {
     if (!q) return true;
     const tags = (p.tags || []).map(norm);
-    const text = norm([p.title, p.excerpt, (rooms()[p.type] || {}).label, ...(p.tags || [])].join(" "));
+    const text = norm([p.title, p.excerpt, p.location, (rooms()[p.type] || {}).label, ...(p.tags || [])].join(" "));
     return norm(q).split(/\s+/).filter(Boolean).every((term) =>
       term.startsWith("#") ? tags.some((t) => t.startsWith(term.slice(1))) : text.includes(term)
     );
@@ -120,14 +116,19 @@
     const featured = index === 0 && list.length > 2 ? " work--featured" : "";
     const year = parseDate(p.date).getFullYear();
     const tags = (p.tags || []).map((t) => "#" + esc(t)).join(" ");
+    // 페이지가 있으면 페이지로, 사진 한 장이면 크게 보기로
+    const open = p.href
+      ? `href="${esc(p.href)}"`
+      : `href="${esc(image(p.cover))}" data-lightbox data-alt="${esc(p.title)}" data-caption="${esc([p.title, p.location, p.excerpt].filter(Boolean).join(" — "))}"`;
+    const meta = p.kind === "work" && p.category ? `${esc(room.room)} · ${esc(p.category)}` : esc(room.room);
     return `
       <li class="work work--${esc(p.type)}${featured}">
-        <a class="work-link" href="${esc(url("posts/" + p.slug + ".html"))}">
+        <a class="work-link" ${open}>
           <div class="frame"><div class="mat">${artwork(p)}</div></div>
           <div class="label">
             <span class="label-no">No. ${number}</span>
             <h2 class="label-title">${esc(p.title)}</h2>
-            <p class="label-meta">${esc(room.room)}, ${year} <span aria-hidden="true">—</span> <time datetime="${esc(p.date)}">${esc(formatDate(p.date))}</time></p>
+            <p class="label-meta">${meta}, ${year} <span aria-hidden="true">—</span> <time datetime="${esc(p.date)}">${esc(formatDate(p.date))}</time></p>
             <p class="label-desc">${esc(p.excerpt)}</p>
             ${tags ? `<p class="label-tags">${tags}</p>` : ""}
           </div>
@@ -169,15 +170,16 @@
   }
 
   function renderHeading() {
+    const cfg = window.Site.config;
     if (state.room === "all") {
-      el.eyebrow.textContent = "Permanent Collection";
-      el.title.textContent = "상설 전시";
-      el.intro.textContent = window.Site.config.tagline;
+      el.eyebrow.textContent = cfg.eyebrow;
+      el.title.textContent = cfg.headline;
+      el.intro.textContent = cfg.tagline;
     } else {
       const r = rooms()[state.room];
       el.eyebrow.textContent = r.en;
       el.title.textContent = r.room;
-      el.intro.textContent = ROOM_INTRO[state.room] || "";
+      el.intro.textContent = r.intro || "";
     }
   }
 
