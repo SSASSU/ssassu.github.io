@@ -2,38 +2,41 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>소개 · My Blog</title>
-  <meta name="description" content="블로그 소개 페이지" />
+  <meta name="description" content="블로그 소개" />
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
   <link rel="stylesheet" href="assets/css/style.css" />
-  <script>
-    document.documentElement.setAttribute(
-      "data-theme",
-      localStorage.getItem("theme") || "light"
-    );
-  </script>
+  <script src="assets/js/theme-init.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <div data-site-header></div>
 
-  <main>
-    <div class="container">
-      <h1 class="page-title">소개</h1>
-      <div class="about-body">
-        <p>안녕하세요! 이 블로그는 GitHub Pages로 운영하는 개인 공간입니다.</p>
-        <p>
-          개발하며 배운 것, 일상의 생각을 기록합니다. 자유롭게 둘러보세요.
-        </p>
-        <p>
-          연락: <a href="mailto:you@example.com">you@example.com</a> ·
-          <a href="https://github.com/your-username" target="_blank" rel="noopener">GitHub</a>
-        </p>
+  <main id="main">
+    <div class="page">
+      <p class="eyebrow">About</p>
+      <h1 class="page-title">안내</h1>
+      <div class="article-body">
+        <p>이 블로그는 글을 작품처럼 걸어 두는 작은 전시관입니다.
+          만들며 배운 것은 <strong>기술관</strong>에, 멈춰 서서 본 장면은 <strong>사진관</strong>에,
+          하루의 온도는 <strong>일기관</strong>에 걸어 둡니다.</p>
+        <p>천천히 둘러보세요. 마음에 드는 작품이 있다면 해시태그를 따라 비슷한 작품을 찾아볼 수 있습니다.</p>
       </div>
+      <!-- 연락처: 공개해도 되는 것만 적으세요 -->
+      <ul class="page-links">
+        <li><a href="https://github.com/your-username" rel="noopener">GitHub</a></li>
+        <li><a href="feed.xml">RSS</a></li>
+      </ul>
     </div>
   </main>
 
   <div data-site-footer></div>
 
+  <script src="assets/js/posts.js"></script>
   <script src="assets/js/site.js"></script>
 </body>
 </html>

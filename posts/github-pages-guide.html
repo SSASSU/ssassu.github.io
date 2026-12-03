@@ -2,77 +2,82 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>GitHub Pages로 블로그 배포하기 · My Blog</title>
-  <meta name="description" content="username.github.io 저장소로 정적 블로그를 배포하는 방법" />
+  <meta name="description" content="username.github.io 저장소를 만들고 정적 사이트를 배포하는 방법" />
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/fonts/fonts.css" />
   <link rel="stylesheet" href="../assets/css/style.css" />
-  <script>
-    document.documentElement.setAttribute(
-      "data-theme",
-      localStorage.getItem("theme") || "light"
-    );
-  </script>
+  <script src="../assets/js/theme-init.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
   <div data-site-header></div>
 
-  <main>
-    <div class="container">
-      <a class="back-link" href="../index.html">← 글 목록으로</a>
+  <main id="main">
+    <article class="post post--tech" data-post data-type="tech">
+      <header class="post-header" data-post-header></header>
+      <div class="post-layout">
+      <nav class="toc" data-post-toc aria-label="목차"></nav>
+      <div class="post-body article-body">
 
-      <article>
-        <header class="article-header">
-          <h1>GitHub Pages로 블로그 배포하기</h1>
-          <div class="article-meta">2026.06.11 · 개발, 튜토리얼</div>
-        </header>
+        <p>
+          GitHub Pages는 정적 웹사이트를 무료로 호스팅해 줍니다.
+          아래 순서만 따라 하면 누구나 자신만의 블로그를 가질 수 있습니다.
+        </p>
 
-        <div class="article-body">
-          <p>
-            GitHub Pages는 정적 웹사이트를 무료로 호스팅해 줍니다.
-            아래 순서만 따라 하면 누구나 자신만의 블로그를 가질 수 있습니다.
-          </p>
+        <h2>저장소 만들기</h2>
+        <p>
+          GitHub에서 <code>아이디.github.io</code> 라는 이름으로 저장소를 새로 만듭니다.
+          이름 형식이 정확해야 사용자 사이트로 인식됩니다.
+        </p>
 
-          <h2>1. 저장소 만들기</h2>
-          <p>
-            GitHub에서 <code>본인아이디.github.io</code> 라는 이름으로
-            저장소를 새로 만듭니다. 이름 형식이 정확해야 사용자 사이트로 인식됩니다.
-          </p>
-
-          <h2>2. 코드 올리기</h2>
-          <p>이 블로그 파일들을 저장소 루트에 그대로 올립니다.</p>
-          <pre><code>git init
+        <h2>코드 올리기</h2>
+        <p>블로그 파일들을 저장소 루트에 그대로 올립니다.</p>
+        <pre><code class="language-bash">git init
 git add .
 git commit -m "첫 블로그 배포"
 git branch -M main
-git remote add origin https://github.com/본인아이디/본인아이디.github.io.git
+git remote add origin https://github.com/아이디/아이디.github.io.git
 git push -u origin main</code></pre>
 
-          <h2>3. Pages 활성화 확인</h2>
-          <p>
-            저장소 <strong>Settings → Pages</strong> 에서 소스가
-            <code>main</code> 브랜치로 설정되어 있는지 확인합니다.
-            보통 자동으로 켜집니다.
-          </p>
-
-          <h2>4. 접속</h2>
-          <p>
-            1~2분 뒤 <code>https://본인아이디.github.io</code> 로 접속하면
-            블로그가 보입니다. 끝!
-          </p>
-
-          <h2>새 글 쓰는 법</h2>
-          <ol>
-            <li><code>posts/</code> 폴더에 새 HTML 파일을 만든다 (기존 글 복사 추천)</li>
-            <li><code>assets/js/posts.js</code> 맨 위에 글 정보를 한 줄 추가한다</li>
-            <li>커밋 &amp; 푸시하면 자동 반영된다</li>
-          </ol>
+        <div class="callout tip">
+          <span class="callout-title">TIP</span>
+          <p>커밋 작성자 이메일은 GitHub 설정의 <em>Keep my email addresses private</em>를 켜고
+          <code>…@users.noreply.github.com</code> 주소를 쓰면 공개되지 않습니다.</p>
         </div>
-      </article>
-    </div>
+
+        <h2>Pages 활성화 확인</h2>
+        <p>
+          저장소 <strong>Settings → Pages</strong> 에서 소스가 <code>main</code> 브랜치로
+          설정되어 있는지 확인합니다. 보통 자동으로 켜집니다.
+        </p>
+
+        <h3>내 도메인 연결하기</h3>
+        <p>
+          가진 도메인이 있다면 저장소 루트에 <code>CNAME</code> 파일을 만들고 DNS 레코드를 추가한 뒤,
+          같은 화면에서 <strong>Enforce HTTPS</strong>를 켜면 됩니다.
+        </p>
+
+        <h2>접속</h2>
+        <p>1~2분 뒤 <code>https://아이디.github.io</code> 로 접속하면 블로그가 보입니다.</p>
+
+        <div class="callout warn">
+          <span class="callout-title">주의</span>
+          <p>공개 저장소는 커밋 히스토리까지 모두 공개됩니다. 비밀번호나 API 키는 절대 올리지 마세요.</p>
+        </div>
+      </div>
+      </div>
+      <nav class="pager" data-post-pager aria-label="같은 전시관의 다른 작품"></nav>
+    </article>
   </main>
 
   <div data-site-footer></div>
 
+  <script src="../assets/js/posts.js"></script>
   <script src="../assets/js/site.js"></script>
+  <script src="../assets/js/post.js"></script>
 </body>
 </html>
