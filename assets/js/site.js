@@ -58,6 +58,19 @@
     return url(clean);
   }
 
+  // 촬영 정보(prepare_photo.py 가 만든 "바디 · 렌즈 · 135mm · f/5.6 · 1/640s · ISO 100")를
+  // 장비 한 줄, 설정 한 줄로 나눈다. 사진 카드와 크게 보기에서 오른쪽 정렬로 쓴다.
+  const EXIF_SETTING = /^(\d+(\.\d+)?mm|f\/[\d.]+|\d+(\/\d+)?(\.\d+)?s|ISO \d+)$/;
+  function exifHtml(camera) {
+    const parts = String(camera || "").split("·").map((s) => s.trim()).filter(Boolean);
+    const gear = parts.filter((s) => !EXIF_SETTING.test(s));
+    const settings = parts.filter((s) => EXIF_SETTING.test(s));
+    return [gear, settings]
+      .filter((line) => line.length)
+      .map((line) => `<span>${line.map(esc).join(" · ")}</span>`)
+      .join("");
+  }
+
   // 화면에 넣는 모든 텍스트는 이걸 거친다 (제목에 <, & 가 있어도 글자 그대로, XSS 방지).
   function esc(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({
@@ -594,6 +607,7 @@
   function lightboxItems() {
     const links = [...document.querySelectorAll("a[data-lightbox]")].map((a) => ({
       el: a, src: a.href, full: absolute(a.dataset.full), alt: a.dataset.alt || "", caption: a.dataset.caption || "",
+      exif: a.dataset.exif || "",
     }));
     const figures = [...document.querySelectorAll("[data-post] figure img")].map((img) => {
       const fc = img.closest("figure").querySelector("figcaption");
@@ -614,7 +628,7 @@
     box.setAttribute("data-lenis-prevent", ""); // 확대한 사진은 원래 스크롤로 둘러본다
     box.hidden = true;
     box.innerHTML = `
-      <figure class="lightbox-figure"><div class="lightbox-stage"><img alt="" /></div><figcaption></figcaption></figure>
+      <figure class="lightbox-figure"><div class="lightbox-stage"><img alt="" /></div><p class="lightbox-exif" hidden></p><figcaption></figcaption></figure>
       <button class="lightbox-btn lightbox-zoom" type="button" hidden>확대</button>
       <button class="lightbox-btn lightbox-close" type="button" aria-label="닫기">닫기</button>
       <button class="lightbox-btn lightbox-prev" type="button" aria-label="이전 사진">‹</button>
@@ -629,7 +643,11 @@
     box.addEventListener("click", (e) => {
       if (e.target === box || e.target.classList.contains("lightbox-figure")) closeLightbox();
     });
-    img.addEventListener("load", syncZoomButton);
+    img.addEventListener("load", () => {
+      syncZoomButton();
+      fitExif();
+    });
+    window.addEventListener("resize", () => isOpen() && fitExif());
 
     // 누르면 확대, 확대한 상태에서는 끌어서 둘러보고 한 번 누르면 원래대로
     stage.addEventListener("pointerdown", (e) => {
@@ -654,6 +672,14 @@
       else if (e.target === img) setZoom(true, e);
     });
     stage.addEventListener("pointercancel", () => (drag = null));
+  }
+
+  // 촬영 정보를 사진 폭에 맞춰서, 오른쪽 끝이 사진 오른쪽 끝과 같게 한다
+  function fitExif() {
+    const exif = box.querySelector(".lightbox-exif");
+    if (exif.hidden) return;
+    const w = stage.querySelector("img").getBoundingClientRect().width;
+    exif.style.width = w > 0 ? `${Math.round(w)}px` : "";
   }
 
   function canZoom() {
@@ -698,6 +724,11 @@
     img.src = it.src;
     img.alt = it.alt || it.caption;
     box.querySelector("figcaption").textContent = it.caption;
+    const exif = box.querySelector(".lightbox-exif");
+    exif.innerHTML = exifHtml(it.exif);
+    exif.hidden = !it.exif;
+    box.classList.toggle("has-exif", Boolean(it.exif));
+    fitExif();
     const many = items.length > 1;
     box.querySelector(".lightbox-prev").hidden = !many;
     box.querySelector(".lightbox-next").hidden = !many;
@@ -801,6 +832,7 @@
     url,
     image,
     esc,
+    exifHtml,
     parseDate,
     formatDate,
     WEEKDAYS,

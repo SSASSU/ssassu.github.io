@@ -101,6 +101,16 @@ def camera_line(src):
     return " · ".join(p for p in parts if p)
 
 
+def shot_date(src):
+    """원본을 찍은 날(EXIF DateTimeOriginal)을 2019-08-24 형식으로. 없으면 빈 문자열."""
+    try:
+        with Image.open(src) as im:
+            raw = im.getexif().get_ifd(ExifTags.IFD.Exif).get(36867) or im.getexif().get(306)
+        return datetime.datetime.strptime(str(raw).strip("\x00 ")[:10], "%Y:%m:%d").date().isoformat()
+    except Exception:
+        return ""
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("files", nargs="+", type=Path)
@@ -140,7 +150,8 @@ def main():
         if cam:
             print(f"    촬영 정보:  {cam}")
         full_field = f'full: "{ph.full.name}", ' if ph.full else ""
-        print(f'    사진 한 장으로 걸기 (gallery.js):\n      {{ filename: "{ph.path.name}", {full_field}title: "제목", place: "", date: "{today}", story: "" }},')
+        cam_field = f',\n        camera: "{cam}"' if cam else ""
+        print(f'    사진 한 장으로 걸기 (gallery.js):\n      {{ filename: "{ph.path.name}", {full_field}title: "제목", place: "", date: "{shot_date(src) or today}", story: ""{cam_field} }},')
         fig = figure(image_url(key), "사진 설명", w, h,
                      full=image_url(full_key) if full_key else "", full_width=ph.full_size[0] if ph.full else 0)
         print("    글 본문:\n" + fig)
