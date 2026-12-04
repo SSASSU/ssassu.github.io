@@ -9,7 +9,9 @@
   "final": ["완성.jpg"]
 }
 materials, tools, steps, final 과 단계별 photo 는 없어도 된다.
-사진은 위치 정보 등 메타데이터를 지우고 WebP로 바꿔 assets/images/works/<slug>/ 에 저장한다.
+사진은 위치 정보 등 메타데이터를 지우고 WebP 화면용(1600px)과 고화질(3840px)로 바꿔
+assets/images/works/<slug>/ 에 저장한다. gallery.js 에서 CDN(R2)을 켰으면 r2/works/<slug>/ 에
+저장하고 R2 에 올린 뒤, 글에는 R2 주소를 적는다.
 """
 import datetime
 import json
@@ -17,7 +19,7 @@ import sys
 from html import escape
 from pathlib import Path
 
-from page import ROOT, check_slug, figure, post_page, with_entry, write
+from page import ROOT, cdn_base, check_slug, figure, image_root, image_url, post_page, with_entry, write
 from prepare_photo import convert
 
 
@@ -44,13 +46,19 @@ def main():
         sys.exit("사진을 찾지 못했습니다: " + ", ".join(lost))
     js = with_entry(index, "const WORKS = [\n", {k: w[k] for k in ("slug", "title", "date", "category", "summary")})
 
-    sizes = {}
+    made = {}
     for name, f in photos.items():  # 원본 파일 이름도 남기지 않는다
-        _, sizes[name] = convert(src.parent / f, ROOT / "assets/images/works" / slug, name)
+        made[name] = convert(src.parent / f, image_root() / "works" / slug, name)
+    if cdn_base():
+        from r2 import upload
+        print("R2 에 올리는 중…")
+        upload([f for ph in made.values() for f in (ph.path, ph.full) if f])
 
-    def photo(name, alt, cap_title="", cap="", cls="", eager=False):
-        url = f"../assets/images/works/{slug}/{name}.webp"
-        return figure(url, alt, *sizes[name], cap_title, cap, cls, eager)
+    def photo(name, alt, cap_title="", cap="", cls="", eager=False, layout=None):
+        ph = made[name]
+        full = image_url(f"works/{slug}/{ph.full.name}") if ph.full else ""
+        return figure(image_url(f"works/{slug}/{name}.webp"), alt, *ph.size, cap_title, cap, cls, eager,
+                      full=full, full_width=ph.full_size[0] if ph.full else 0, layout=layout)
 
     parts = [photo("cover", f"{title} 대표 사진", cls="wide", eager=True)]
 
@@ -71,7 +79,7 @@ def main():
 
     if finals:
         parts.append("        <h2>완성</h2>")
-        grid = "\n".join(photo(f"final-{i}", f"{title} 완성 {i}").replace("\n", "\n  ")
+        grid = "\n".join(photo(f"final-{i}", f"{title} 완성 {i}", layout="grid").replace("\n", "\n  ")
                          for i in range(1, len(finals) + 1))
         parts.append(f'        <div class="photo-grid">\n  {grid}\n        </div>')
 

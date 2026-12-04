@@ -18,4 +18,13 @@ const ROOMS = {
 };
 
 const POSTS = [
+  {
+    slug: "test-photo",
+    type: "photo",
+    title: "테스트 사진",
+    date: "2026-12-04",
+    tags: ["테스트"],
+    excerpt: "고화질 사진 올리기 시험",
+    cover: "assets/images/gallery/dawn-lake.webp",
+  },
 ];

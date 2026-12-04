@@ -2,11 +2,14 @@
 <!--
   ── 사진 글 템플릿 ──────────────────────────────────────────
   가장 쉬운 방법: 본문만 파일로 쓰고 도구로 만들기
-       python tools/prepare_photo.py 대표사진.jpg      # 먼저 사진 변환
+       python tools/prepare_photo.py 대표사진.jpg 다른사진.jpg   # 먼저 사진 변환
+         → 화면용 + 고화질을 만들고(R2 를 켰으면 R2 에 올림), 사진마다 본문에 붙여 넣을
+           <figure> 코드와 촬영 정보(카메라·렌즈·설정)를 출력합니다.
        python tools/new_post.py --type photo --slug seoul-winter --title "제목" \
            --tags "도시" --excerpt "한 줄 소개" --body 본문.html \
            --cover assets/images/gallery/대표사진.webp --location "서울"
        (글 없이 사진 한 장만 걸려면 assets/js/gallery.js 에 한 줄 추가)
+  아래 예시의 사진 주소는 미리보기용 샘플입니다. 도구가 출력한 <figure> 로 바꿔 넣으세요.
   직접 만들 때:
   1. 이 파일을 posts/글주소.html 로 복사하세요. (예: posts/seoul-winter.html)
   2. <title> 과 description 을 고치고, 아래 본문(article-body)만 바꿔 쓰세요.

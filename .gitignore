@@ -1,1 +1,4 @@
 __pycache__/
+# Cloudflare R2: 계정 정보와 R2 에 올린 사진의 로컬 사본은 git 에 올리지 않는다
+.r2.env
+/r2/
