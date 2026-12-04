@@ -6,8 +6,8 @@
 (function () {
   const SITE = {
     title: "SSASSU",
-    eyebrow: "Making & Photography",
-    headline: "만들고, 찍고, 기록합니다",
+    eyebrow: "Light & Logs", // 첫 화면 큰 제목 (2026-12-05 초안, 사용자가 나중에 바꿀 예정)
+    headline: "빛을 찍고, 로그를 남깁니다",
     tagline: "손으로 만든 것과 사진으로 담은 순간을 남깁니다.",
     github: "https://github.com/SSASSU",
     // 로고와 퍼스나콘: 파일은 assets/images/brand/. 비워 두면 S 마크만 나온다.
