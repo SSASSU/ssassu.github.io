@@ -23,7 +23,7 @@
   // gallery.js 에서 이미지 CDN(R2)을 켰는데 본문에 assets/images/ 주소가 남아 있으면 CDN 주소로 바꾼다.
   // (도구로 만든 글은 처음부터 CDN 주소가 들어가므로 손으로 쓴 글을 위한 것)
   const local = url("assets/images/");
-  if (image("assets/images/") !== local) {
+  if (image("assets/images/gallery/") !== url("assets/images/gallery/")) {
     const toCdn = (src) => {
       const abs = new URL(src, location.href).href;
       return abs.startsWith(local) ? image(abs.slice(window.Site.root.length)) : src;

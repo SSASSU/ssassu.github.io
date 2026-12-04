@@ -44,13 +44,15 @@
   }
 
   // 저장소 안 이미지 경로(assets/images/...)를 실제 주소로 바꾼다.
-  // gallery.js 의 GALLERY_CONFIG 에서 CDN 을 켜면 모든 이미지가 CDN 에서 나간다.
+  // gallery.js 의 GALLERY_CONFIG 에서 CDN 을 켜면 사진(gallery/, works/)이 CDN 에서 나간다.
+  // 도구가 R2 에 올리는 것도 이 두 폴더뿐이라, 로고(brand/)와 첫 화면 그림(hero-poster)은 저장소에서 나간다.
+  const CDN_DIRS = ["assets/images/gallery/", "assets/images/works/"];
   function image(path) {
     if (!path) return "";
     if (/^(https?:)?\/\//.test(path) || path.startsWith("data:")) return path;
     const clean = path.replace(/^\/+/, "");
     const cfg = galleryConfig();
-    if (cfg.USE_CDN && cfg.CDN_BASE_URL && clean.startsWith("assets/images/")) {
+    if (cfg.USE_CDN && cfg.CDN_BASE_URL && CDN_DIRS.some((dir) => clean.startsWith(dir))) {
       return cfg.CDN_BASE_URL.replace(/\/?$/, "/") + clean.slice("assets/images/".length);
     }
     return url(clean);

@@ -12,8 +12,8 @@
 //  R2 에는 assets/images/ 아래 구조 그대로 올라갑니다:
 //    CDN_BASE_URL: "https://img.ssassu.com/"  →  https://img.ssassu.com/gallery/photo1.webp
 const GALLERY_CONFIG = {
-  USE_CDN: false,
-  CDN_BASE_URL: "",
+  USE_CDN: true,
+  CDN_BASE_URL: "https://img.ssassu.com/",
   LOCAL_BASE_URL: "assets/images/gallery/",
 };
 
