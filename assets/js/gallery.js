@@ -18,5 +18,6 @@ const GALLERY_CONFIG = {
 };
 
 const GALLERY_DATA = [
+  { filename: "dsc00977-1.webp", full: "dsc00977-1-full.webp", title: "", place: "", date: "2019-08-24", story: "" },
   { filename: "dsc02494-1.webp", full: "dsc02494-1-full.webp", title: "", place: "", date: "2020-05-03", story: "" },
 ];
