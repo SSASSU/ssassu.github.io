@@ -3,7 +3,7 @@
    ───────────────────────────────────────────────────────────────
    1. 디자인 토큰 (스타일 3종 × 밝은/어두운 전시실)
    2. 기본
-   3. 헤더 / 푸터
+   3. 헤더 / 푸터, 3-1. 머리말 뒤 바다
    4. 메인 전시실 (벽, 액자, 작품 라벨)
    5. 글 공통
    6. 기술 글 / 7. 사진 글 / 8. 일기 글
@@ -391,6 +391,406 @@ main {
   gap: 8px 24px;
   color: var(--ink-soft);
   font-size: 0.85rem;
+}
+
+/* ── 3-1. 머리말 뒤 바다 ──────────────────────────────────────
+   메뉴 뒤에 그려지는 움직이는 바다. GIF/동영상 대신 CSS 로 그려서
+   가볍고(약 7KB), 밝은 전시실은 새벽 바다, 어두운 전시실은 달밤의 바다가 된다.
+   페이지 바탕이 곧 모래사장이 되어, 파도가 글 쪽으로 밀려왔다 빠진다.
+   · 그림 요소는 assets/js/site.js 의 renderHorizon() 이 넣는다.
+   · 화면 밖이면 멈추고, 기기에서 '동작 줄이기'를 켜면 멈춘 그림만 보인다.
+   · 오른쪽 아래 버튼으로 멈출 수 있다 (이 브라우저에 기억). */
+
+:root {
+  /* 파도 가장자리 모양: 가로로 이어 붙여도 끊기지 않는 물결 (마스크로 쓴다) */
+  --wave-far: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100L0 18.0L1 20.1L4 32.5L8 45.3L12 55.9L17 63.0L22 67.8L29 73.2L35 78.4L42 77.9L49 71.3L56 68.3L63 75.2L70 84.0L76 82.6L82 69.0L87 50.3L92 33.5L96 21.3L99 13.7L102 9.8L105 8.9L108 10.6L110 14.5L113 20.2L117 27.4L121 36.3L126 48.2L131 63.8L137 80.3L143 89.2L150 84.2L157 71.5L164 65.9L171 71.7L178 78.2L185 76.1L191 67.1L196 57.0L201 48.3L205 40.2L209 32.1L212 24.3L215 17.6L217 12.5L220 9.6L223 9.3L226 12.5L230 20.7L235 35.3L240 55.4L245 75.6L251 87.1L258 86.3L265 80.3L272 77.6L279 76.4L286 70.9L293 63.1L299 59.2L305 59.5L310 59.2L314 54.2L318 44.9L322 33.7L325 23.1L327 14.8L330 9.7L333 8.2L336 11.1L340 18.8L344 31.2L348 46.5L354 60.8L360 71.1L366 78.9L373 87.6L380 93.3L387 87.5L394 71.2L401 57.5L408 54.8L414 58.5L419 59.5L424 54.2L428 44.6L431 34.3L434 25.6L437 19.9L440 17.6L443 18.6L446 22.4L449 28.4L453 35.0L457 40.6L462 45.2L468 52.1L474 66.1L481 85.8L488 99.0L495 95.0L502 79.3L509 66.4L516 61.3L522 58.1L528 51.7L533 43.2L537 35.5L541 30.2L544 27.5L547 27.0L550 28.3L553 31.0L555 34.5L559 37.6L562 39.1L566 38.6L571 38.4L577 43.4L583 57.5L589 76.4L596 89.2L603 90.9L610 87.4L617 83.9L624 76.8L631 62.6L636 46.0L642 33.9L646 28.4L650 27.5L654 28.5L657 29.9L660 31.4L662 33.0L665 34.9L668 36.7L672 38.1L676 39.5L680 42.7L685 49.4L691 59.0L697 67.3L704 71.9L711 77.3L718 87.8L725 96.2L732 90.7L739 71.6L745 50.9L750 37.6L755 31.6L760 28.9L763 26.6L767 24.1L770 22.1L772 21.4L775 22.6L778 26.2L781 32.3L785 41.0L789 51.6L794 61.5L800 66.5L806 64.4L812 60.6L819 65.8L826 81.5L833 94.3L840 92.4L847 79.3L853 65.4L859 54.7L864 44.8L869 34.1L873 23.2L876 14.1L879 8.2L882 6.2L885 8.4L888 14.9L891 25.7L894 39.7L898 54.6L903 66.1L908 70.0L914 66.5L920 62.7L927 66.6L934 76.1L941 81.9L948 81.4L955 80.2L962 79.6L968 74.0L973 60.3L978 41.8L982 24.1L986 10.9L989 3.3L992 1.0L995 3.4L998 10.0L1000 18.0L1000 100Z'/%3E%3C/svg%3E");
+  --wave-mid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100L0 50.0L6 60.1L14 70.2L24 78.9L34 90.6L45 95.9L56 83.3L66 66.4L77 64.6L86 71.9L95 72.3L103 63.6L110 52.4L117 42.9L122 35.0L126 28.0L129 21.9L132 17.0L135 13.7L138 12.1L141 11.9L144 13.1L149 16.0L154 22.4L160 35.2L167 55.2L175 76.2L184 86.6L194 84.0L204 80.0L215 80.4L226 76.5L236 69.9L247 72.4L256 80.2L265 78.4L273 63.8L279 44.4L285 27.9L290 16.4L294 9.3L297 5.4L300 4.3L303 5.5L305 9.1L309 14.6L312 21.7L317 29.8L322 38.9L329 50.6L336 66.2L345 81.5L354 85.6L364 75.2L375 67.0L385 74.7L396 85.8L407 85.4L417 79.5L426 74.5L434 66.0L442 50.9L448 33.1L453 18.0L458 7.9L461 2.5L465 1.0L467 2.7L470 7.4L473 15.0L476 25.3L480 37.2L485 48.5L491 56.6L498 60.8L506 64.1L514 69.7L524 73.9L534 71.4L545 71.3L556 84.4L566 97.3L577 90.9L586 71.4L595 55.9L603 47.5L610 40.6L617 32.3L622 23.8L626 16.8L629 12.4L632 10.7L635 11.9L638 16.0L641 23.1L644 32.9L649 44.2L654 54.3L660 59.4L667 57.4L675 53.4L684 57.9L694 72.4L704 84.3L715 87.5L726 90.4L736 91.5L747 79.4L756 58.4L765 44.2L773 41.3L779 42.6L785 41.7L790 37.4L794 31.6L797 26.2L800 22.2L803 20.4L805 20.9L809 23.6L812 28.7L817 35.7L822 43.7L829 50.0L836 52.3L845 53.4L854 63.3L864 84.2L875 99.0L885 93.3L896 79.8L907 73.2L917 68.3L926 59.0L934 50.9L942 48.2L948 48.0L953 46.1L958 41.3L961 34.8L965 28.4L967 23.1L970 19.4L973 17.2L976 16.6L980 18.0L985 22.6L991 32.0L998 45.9L1000 50.0L1000 100Z'/%3E%3C/svg%3E");
+  --wave-near: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100L0 77.6L2 79.0L16 95.8L32 99.0L47 86.3L62 78.7L77 75.5L91 67.6L104 63.8L116 67.6L127 69.0L136 62.1L143 50.0L150 37.9L155 28.0L159 20.8L162 16.0L165 13.4L167 12.8L170 14.1L173 17.2L177 21.5L182 26.6L188 31.4L195 35.8L204 41.9L214 54.4L225 73.7L238 88.4L252 89.0L266 85.8L282 85.7L297 78.4L312 71.4L327 79.0L341 86.8L354 80.8L366 69.3L377 60.2L386 51.4L393 40.6L400 28.9L405 18.3L409 10.1L412 4.6L415 1.6L417 1.0L420 2.8L423 7.1L427 14.3L432 24.7L438 37.9L445 51.8L454 62.8L464 69.3L475 75.1L488 82.2L502 81.8L516 72.4L532 73.2L547 86.4L562 91.0L577 87.7L591 86.2L604 77.9L616 59.9L627 43.2L636 34.2L643 30.7L650 28.3L655 25.4L659 22.3L662 19.8L665 18.4L667 18.4L670 20.2L673 23.6L677 28.7L682 35.7L688 45.0L695 56.0L704 65.8L714 68.9L725 64.1L738 62.2L752 71.8L766 82.4L782 86.6L797 94.4L812 98.3L827 84.2L841 66.9L854 60.8L866 58.2L877 52.0L886 44.9L893 40.1L900 37.3L905 35.1L909 33.0L912 31.2L915 30.2L917 30.3L920 31.5L923 33.6L927 35.9L932 37.6L938 38.6L945 40.0L954 44.9L964 54.0L975 62.7L988 68.3L1000 77.6L1000 100Z'/%3E%3C/svg%3E");
+  --wave-front: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100L0 49.9L1 51.8L12 66.0L25 74.0L39 72.9L54 69.6L71 72.8L89 77.5L107 78.1L126 85.7L145 99.0L164 97.9L182 83.9L199 73.4L215 65.9L230 54.9L243 43.6L254 37.4L264 35.5L272 34.6L279 32.4L284 29.0L288 25.2L292 21.8L294 19.6L297 18.7L299 19.1L302 20.9L305 23.6L310 27.1L315 31.3L323 36.4L331 42.9L342 50.1L354 55.2L367 56.1L382 58.6L399 71.8L416 89.8L434 96.2L453 93.7L472 92.9L491 85.4L509 70.6L527 65.5L543 70.6L558 71.8L572 65.0L584 56.3L594 48.9L603 42.2L610 34.9L616 27.2L620 19.9L624 13.7L627 9.1L629 6.3L631 4.9L634 5.0L637 6.1L642 8.2L647 11.4L653 16.6L662 25.4L671 38.4L683 53.4L696 65.7L711 74.0L726 83.6L744 93.2L762 90.4L780 78.0L799 76.0L818 82.7L836 83.3L854 82.9L871 85.7L887 81.1L901 65.4L913 47.5L924 34.3L934 26.0L941 20.0L947 14.7L952 9.7L956 5.6L959 2.6L962 1.0L964 1.0L967 2.6L970 5.9L973 10.7L978 17.2L984 26.0L992 37.5L1000 49.9L1000 100Z'/%3E%3C/svg%3E");
+  --wave-shore: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100L0 57.9L4 61.1L19 71.7L34 79.7L50 85.7L66 91.5L83 96.5L100 97.8L117 93.5L134 85.7L151 79.3L168 76.9L185 76.8L201 75.8L217 72.7L232 68.9L246 65.8L260 63.0L274 58.8L287 51.9L299 42.3L310 31.5L321 21.2L331 12.7L341 6.7L351 3.0L360 1.3L370 1.0L379 1.8L388 3.4L398 6.1L407 10.2L418 16.3L428 24.4L439 34.5L451 45.2L463 54.9L476 61.7L490 65.2L504 66.7L519 68.5L534 71.8L550 75.5L566 77.8L583 79.0L600 81.7L617 87.9L634 95.2L651 99.0L668 96.6L685 89.8L701 82.1L717 74.9L732 67.0L746 57.5L760 46.9L774 37.4L787 30.7L799 27.1L810 25.6L821 24.7L831 23.4L841 21.3L851 18.8L860 16.5L870 14.9L879 14.5L888 15.5L898 17.7L907 20.4L918 23.1L928 25.2L939 26.9L951 28.8L963 32.5L976 39.4L990 49.5L1000 57.9L1000 100Z'/%3E%3C/svg%3E");
+  /* 새벽 바다 */
+  --sky-top: var(--wall);
+  --sky-mid: #f1e1d1;
+  --sky-low: #f4cdb0;
+  --orb: #fff3dc;
+  --orb-edge: #f7c995;
+  --orb-glow: rgba(255, 196, 140, 0.5);
+  --sea-far: #cfcdc5;
+  --sea-mid: #b3bbb9;
+  --sea-near: #97a7a8;
+  --sea-front: #7b9097;
+  --sea-line: rgba(255, 247, 234, 0.9);
+  --foam: #fffaf2;
+  --glint: #fff6e4;
+  --cloud: rgba(255, 240, 226, 0.85);
+  --stars: 0;
+}
+
+[data-theme="dark"] {
+  /* 달밤의 바다: 남색 하늘, 금빛 달, 달빛 물결 */
+  --sky-top: color-mix(in srgb, var(--wall) 70%, #05080f);
+  --sky-mid: color-mix(in srgb, var(--wall) 82%, #3a4a78);
+  --sky-low: color-mix(in srgb, var(--wall) 62%, #56658f);
+  --orb: #f8ebcd;
+  --orb-edge: #e8c78c;
+  --orb-glow: rgba(232, 196, 130, 0.2);
+  --sea-far: #34426a;
+  --sea-mid: #28355b;
+  --sea-near: #1f2a4a;
+  --sea-front: #18213c;
+  --sea-line: rgba(160, 180, 235, 0.42);
+  --foam: rgba(226, 226, 220, 0.34);
+  --glint: #f4d79e;
+  --cloud: rgba(160, 175, 215, 0.14);
+  --stars: 1;
+}
+
+.horizon {
+  --sea-h: clamp(78px, 8vw, 116px);   /* 수평선에서 페이지 바닥(모래사장)까지 */
+  --sky-gap: clamp(26px, 3.2vw, 44px); /* 메뉴와 수평선 사이 하늘 */
+  --k: 0.62;                           /* 물결 높이 배율 */
+  --orb-size: clamp(44px, 4.4vw, 64px);
+  --orb-x: 78%;
+  --orb-lift: calc(var(--orb-size) * 0.12);
+  position: relative;
+  isolation: isolate;
+  min-height: calc(var(--header-h, 64px) + var(--sky-gap) + var(--sea-h));
+}
+
+/* 메뉴(헤더) 밑으로 바다를 끌어올린다: 메뉴가 하늘 위에 떠 있게 */
+.site-header ~ main > .horizon:first-child:not(.is-plain) {
+  margin-top: calc(-1 * var(--header-h, 64px));
+  padding-top: var(--header-h, 64px);
+}
+
+.horizon--home {
+  --sea-h: clamp(118px, 15vw, 214px);
+  --k: 1;
+  --orb-size: clamp(74px, 8vw, 118px);
+  --orb-x: 76%;
+  --orb-lift: calc(var(--orb-size) * 0.16);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(460px, 74vh, 700px);
+  padding-bottom: calc(var(--sea-h) + clamp(12px, 2vw, 28px));
+}
+
+[data-theme="dark"] .horizon--home {
+  --orb-size: clamp(46px, 5vw, 76px);
+  --orb-x: 86%;
+}
+
+[data-theme="dark"] .horizon--home .sea-orb {
+  top: calc(var(--header-h, 64px) + clamp(14px, 4.5vh, 52px));
+  bottom: auto;
+}
+
+/* 바다를 끈 경우 (site.js 의 SITE.sea = false 또는 <body data-no-horizon>) */
+.horizon.is-plain {
+  display: block;
+  min-height: 0;
+  padding: clamp(36px, 6vw, 84px) 0 0;
+}
+
+/* 하늘(노을빛) 위 글자는 한 단계 진하게: 어느 위치에서도 대비 4.5:1 이상 */
+.horizon--home .exhibit-intro {
+  color: color-mix(in srgb, var(--ink-soft) 70%, var(--ink));
+}
+
+.horizon--home .eyebrow {
+  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
+}
+
+/* 첫 화면: 제목은 하늘에, 분류 탭부터는 모래사장(페이지)에 */
+.horizon--home + .exhibit {
+  padding-top: 0;
+}
+
+.horizon--home:not(.is-plain) + .exhibit .rooms {
+  margin-top: clamp(4px, 1vw, 12px);
+}
+
+.horizon--home .exhibit-head {
+  position: relative;
+  width: 100%;
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 40px) var(--gutter) 0;
+}
+
+.sea {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, var(--sky-top), var(--sky-mid) 58%, var(--sky-low))
+    top / 100% calc(100% - var(--sea-h) + 2px) no-repeat;
+}
+
+/* 하늘의 결 (밝을 때는 하늘에만, 어두울 때는 페이지 벽과 같은 결로 끝까지) */
+.sea::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px;
+  -webkit-mask: linear-gradient(to bottom, #000 calc(100% - var(--sea-h) - 30px), transparent calc(100% - var(--sea-h) + 20px));
+  mask: linear-gradient(to bottom, #000 calc(100% - var(--sea-h) - 30px), transparent calc(100% - var(--sea-h) + 20px));
+}
+
+[data-theme="dark"] .sea::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask: none;
+  mask: none;
+}
+
+/* 별 (어두울 때만, 수평선 쪽으로 갈수록 옅게) */
+.sea-stars {
+  position: absolute;
+  inset: 0 0 var(--sea-h);
+  opacity: calc(var(--stars) * 0.75);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='260'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='31' cy='22' r='.9'/%3E%3Ccircle cx='118' cy='71' r='.6'/%3E%3Ccircle cx='187' cy='18' r='1.1'/%3E%3Ccircle cx='254' cy='122' r='.7'/%3E%3Ccircle cx='302' cy='44' r='.6'/%3E%3Ccircle cx='371' cy='96' r='1'/%3E%3Ccircle cx='446' cy='30' r='.7'/%3E%3Ccircle cx='489' cy='151' r='.6'/%3E%3Ccircle cx='72' cy='168' r='.7'/%3E%3Ccircle cx='158' cy='212' r='.5'/%3E%3Ccircle cx='221' cy='183' r='.8'/%3E%3Ccircle cx='336' cy='224' r='.5'/%3E%3Ccircle cx='408' cy='190' r='.7'/%3E%3Ccircle cx='15' cy='241' r='.5'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 520px 260px;
+  -webkit-mask: linear-gradient(to bottom, #000 30%, transparent);
+  mask: linear-gradient(to bottom, #000 30%, transparent);
+  animation: sea-twinkle 7s ease-in-out infinite alternate;
+}
+
+/* 해 / 달 */
+.sea-orb {
+  position: absolute;
+  left: var(--orb-x);
+  bottom: calc(var(--sea-h) + var(--orb-lift) - var(--orb-size) / 2);
+  width: var(--orb-size);
+  height: var(--orb-size);
+  margin-left: calc(var(--orb-size) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 40%, var(--orb), var(--orb-edge));
+  box-shadow: 0 0 calc(var(--orb-size) * 0.5) calc(var(--orb-size) * 0.1) var(--orb-glow);
+}
+
+.sea-orb::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--orb-size) * -3);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--orb-glow), transparent);
+}
+
+/* 옅은 구름 띠 */
+.sea-cloud {
+  position: absolute;
+  left: 8%;
+  top: calc((100% - var(--sea-h)) * 0.3);
+  width: 46%;
+  height: clamp(14px, 1.6vw, 26px);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--cloud), transparent);
+  animation: sea-cloud 90s ease-in-out infinite alternate;
+}
+
+.sea-cloud--2 {
+  left: 48%;
+  top: calc((100% - var(--sea-h)) * 0.62);
+  width: 38%;
+  opacity: 0.8;
+  animation-duration: 120s;
+  animation-direction: alternate-reverse;
+}
+
+.horizon:not(.horizon--home) .sea-cloud {
+  display: none;
+}
+
+/* 물결 층: 가장자리 모양(--shape)으로 오려 낸 색 띠를 옆으로 흘린다 */
+.sea-wave {
+  --edge: calc(var(--e) * var(--k));
+  position: absolute;
+  left: 0;
+  bottom: -32px;
+  top: calc(100% - var(--sea-h) * (1 - var(--y)) - var(--edge) * 0.5);
+  width: calc(100% + var(--tile));
+  background: linear-gradient(to bottom, var(--c-top, color-mix(in srgb, var(--c) 70%, var(--sky-low))), var(--c) calc(var(--edge) * 3.2));
+  -webkit-mask-image: var(--shape), linear-gradient(#000 0 0);
+  -webkit-mask-position: 0 0, 0 calc(var(--edge) - 1px);
+  -webkit-mask-size: var(--tile) var(--edge), 100% 100%;
+  -webkit-mask-repeat: repeat-x, no-repeat;
+  mask-image: var(--shape), linear-gradient(#000 0 0);
+  mask-position: 0 0, 0 calc(var(--edge) - 1px);
+  mask-size: var(--tile) var(--edge), 100% 100%;
+  mask-repeat: repeat-x, no-repeat;
+  animation:
+    sea-drift var(--speed) linear infinite var(--dir, normal),
+    sea-bob var(--bob-t, 6s) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* 물마루에 걸린 빛: 물결선을 따라가는 가는 선 (마루에서 밝고 골로 갈수록 사라짐) */
+.sea-wave::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--edge);
+  background: linear-gradient(to bottom, var(--line-c, var(--sea-line)), transparent 90%);
+  -webkit-mask-image: var(--shape), var(--shape);
+  -webkit-mask-position: 0 0, 0 var(--lw, 1.5px);
+  -webkit-mask-size: var(--tile) var(--edge);
+  -webkit-mask-repeat: repeat-x;
+  -webkit-mask-composite: xor;
+  mask-image: var(--shape), var(--shape);
+  mask-position: 0 0, 0 var(--lw, 1.5px);
+  mask-size: var(--tile) var(--edge);
+  mask-repeat: repeat-x;
+  mask-composite: exclude;
+}
+
+.sea-wave--far   { --shape: var(--wave-far);   --e: 5px;  --tile: 900px;  --y: 0;    --speed: 120s; --c: var(--sea-far); --c-top: var(--sky-low); --bob: 0px; --line-c: transparent; }
+.sea-wave--mid   { --shape: var(--wave-mid);   --e: 11px; --tile: 620px;  --y: 0.15; --speed: 70s; --c: var(--sea-mid); --dir: reverse; --bob: 1px; --bob-t: 7s; }
+.sea-wave--near  { --shape: var(--wave-near);  --e: 16px; --tile: 820px;  --y: 0.33; --speed: 50s; --c: var(--sea-near); --bob: 2px; --bob-t: 6s; }
+.sea-wave--front { --shape: var(--wave-front); --e: 22px; --tile: 1040px; --y: 0.53; --speed: 38s; --c: var(--sea-front); --dir: reverse; --bob: 3px; --bob-t: 5s; --lw: 2px; }
+/* 물보라와 모래사장: 모양이 달라 물보라 두께가 곳곳에서 달라지고, 위아래로 엇갈려 밀려왔다 빠진다 */
+.sea-wave--foam  { --shape: var(--wave-front); --e: 16px; --tile: 1180px; --y: 0.74; --speed: 46s; --c: transparent; --c-top: var(--foam); --bob: -8px; --bob-t: 4.4s; --line-c: var(--foam); --lw: 2px; }
+.sea-wave--shore { --shape: var(--wave-shore); --e: 20px; --tile: 1300px; --y: 0.8;  --speed: 40s; --c: var(--wall); --c-top: var(--wall); --bob: -5px; --bob-t: 4.4s; animation-delay: 0s, -1.8s; }
+
+.sea-wave--shore::before {
+  content: none;
+}
+
+/* 해/달 아래 물에 비친 빛 */
+.sea-glints {
+  position: absolute;
+  left: var(--orb-x);
+  top: calc(100% - var(--sea-h));
+  bottom: calc(var(--sea-h) * 0.24);
+  width: clamp(90px, 13vw, 210px);
+  translate: -50% 0;
+}
+
+.sea-glints::before {
+  content: "";
+  position: absolute;
+  inset: 0 18%;
+  background: radial-gradient(50% 100% at 50% 0, var(--orb-glow), transparent);
+}
+
+.sea-glints i {
+  position: absolute;
+  left: var(--gx);
+  top: var(--gy);
+  width: var(--gw);
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--glint);
+  opacity: 0;
+  translate: -50% 0;
+  animation: sea-glint var(--gt, 3.4s) ease-in-out var(--gd, 0s) infinite;
+}
+
+/* 멈춤 버튼 */
+.sea-toggle {
+  position: absolute;
+  right: max(var(--gutter), calc((100% - var(--wide)) / 2 + var(--gutter)));
+  bottom: calc(var(--sea-h) * 0.07);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--wall) 78%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--ink-soft);
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.sea-toggle:hover,
+.sea-toggle:focus-visible {
+  opacity: 1;
+  color: var(--ink);
+  border-color: var(--ink-soft);
+}
+
+/* 멈춤 표시(두 줄) / 재생 표시(삼각형) */
+.sea-toggle::before {
+  content: "";
+  width: 8px;
+  height: 9px;
+  border-inline: 2.5px solid currentColor;
+}
+
+.sea.is-paused ~ .sea-toggle::before {
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-block: 5px solid transparent;
+  border-inline: 8px solid currentColor;
+  border-inline-end: 0;
+}
+
+.sea.is-paused *,
+.sea.is-idle * {
+  animation-play-state: paused !important;
+}
+
+@keyframes sea-drift {
+  to { transform: translateX(calc(-1 * var(--tile))); }
+}
+
+@keyframes sea-bob {
+  from { translate: 0 0; }
+  to { translate: 0 calc(var(--bob) * var(--k)); }
+}
+
+@keyframes sea-glint {
+  0%, 100% { opacity: 0; scale: 0.4 1; }
+  50% { opacity: var(--go, 0.85); scale: 1 1; }
+}
+
+@keyframes sea-twinkle {
+  from { opacity: calc(var(--stars) * 0.45); }
+  to { opacity: calc(var(--stars) * 0.85); }
+}
+
+@keyframes sea-cloud {
+  to { transform: translateX(6vw); }
+}
+
+/* 메뉴가 하늘 위에 있을 때는 바탕 없이 */
+.site-header {
+  transition: background-color 0.35s var(--ease), border-color 0.35s var(--ease);
+}
+
+.site-header.is-over-sea {
+  background-color: transparent;
+  border-bottom-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 바다가 생기면 어두운 전시실의 천장 조명은 달빛이 대신한다 */
+[data-theme="dark"] body:has(.horizon) {
+  background-image:
+    linear-gradient(to bottom, transparent 55%, var(--floor)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 100%, 180px 180px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sea-toggle {
+    display: none;
+  }
+
+  .sea-glints i {
+    opacity: calc(var(--go, 0.85) * 0.6);
+  }
 }
 
 /* ── 4. 메인 전시실 ─────────────────────────────────────────── */
@@ -1499,6 +1899,24 @@ a.post-room:hover {
 
 html.is-locked {
   overflow: hidden;
+}
+
+/* 부드러운 스크롤(Lenis): 라이브러리 권장 설정 */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
 }
 
 .lightbox-figure {

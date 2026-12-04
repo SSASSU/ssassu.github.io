@@ -10,6 +10,8 @@
     headline: "만들고, 찍고, 기록합니다",
     tagline: "손으로 만든 것과 사진으로 담은 순간을 남깁니다.",
     github: "https://github.com/SSASSU",
+    sea: true, // 메뉴 뒤 움직이는 바다 (false 면 끔, 페이지 하나만 끄려면 <body data-no-horizon>)
+    smoothScroll: true, // 마우스 휠 스크롤을 미끄러지듯 부드럽게 (Lenis, false 면 끔)
   };
 
   // 이 스크립트(assets/js/site.js)의 위치로 사이트 루트를 계산한다.
@@ -155,6 +157,129 @@
     });
   }
 
+  // ── 머리말 뒤 바다 ─────────────────────────────────────
+  //   index.html 의 <div class="horizon horizon--home" data-horizon> 에는 큰 바다를,
+  //   다른 페이지에는 <main> 맨 위에 낮은 바다를 그린다. <body data-no-horizon> 이면 그리지 않는다.
+  //   움직임은 전부 CSS(style.css 의 '머리말 뒤 바다'), 여기서는 요소만 넣는다.
+  const SEA_LAYERS = ["far", "mid", "near", "front"];
+  const SEA_PAUSED = "sea-paused";
+
+  function renderHorizon() {
+    const header = document.querySelector(".site-header");
+    const main = document.querySelector("main");
+    let band = document.querySelector("[data-horizon]");
+    if (!header || !main || !SITE.sea || document.body.hasAttribute("data-no-horizon")) {
+      if (band) band.classList.add("is-plain"); // 첫 화면 제목은 바다 없이 원래 자리에
+      return;
+    }
+
+    if (!band) {
+      band = document.createElement("div");
+      band.className = "horizon";
+      main.prepend(band);
+    }
+    const home = band.classList.contains("horizon--home");
+
+    const sea = document.createElement("div");
+    sea.className = "sea";
+    sea.setAttribute("aria-hidden", "true");
+    sea.innerHTML =
+      '<div class="sea-stars"></div><div class="sea-cloud"></div><div class="sea-cloud sea-cloud--2"></div><div class="sea-orb"></div>' +
+      SEA_LAYERS.map((n) => `<div class="sea-wave sea-wave--${n}"></div>`).join("") +
+      '<div class="sea-glints"></div><div class="sea-wave sea-wave--foam"></div><div class="sea-wave sea-wave--shore"></div>';
+
+    // 물에 비친 빛: 수평선 근처는 짧고 촘촘하게, 앞쪽은 길고 드문드문 (매번 같은 배치)
+    const glints = sea.querySelector(".sea-glints");
+    let seed = 20271204;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const count = home ? 22 : 12;
+    for (let i = 0; i < count; i++) {
+      const depth = (i + rand()) / count;
+      const g = document.createElement("i");
+      g.style.setProperty("--gy", (Math.pow(depth, 1.15) * 100).toFixed(1) + "%");
+      g.style.setProperty("--gx", (50 + (rand() - 0.5) * (35 + 60 * depth)).toFixed(1) + "%");
+      g.style.setProperty("--gw", (6 + (home ? 34 : 20) * depth * (0.5 + rand())).toFixed(0) + "px");
+      g.style.setProperty("--gt", (2.6 + rand() * 2.4).toFixed(2) + "s");
+      g.style.setProperty("--gd", (-rand() * 5).toFixed(2) + "s");
+      g.style.setProperty("--go", (0.55 + 0.4 * (1 - depth) * rand() + 0.2).toFixed(2));
+      glints.appendChild(g);
+    }
+    band.prepend(sea);
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "sea-toggle";
+    const setPaused = (paused) => {
+      sea.classList.toggle("is-paused", paused);
+      const label = paused ? "파도 다시 움직이기" : "파도 멈추기";
+      toggle.setAttribute("aria-label", label);
+      toggle.title = label;
+    };
+    let stored = null;
+    try { stored = localStorage.getItem(SEA_PAUSED); } catch (e) {}
+    setPaused(stored === "1");
+    toggle.addEventListener("click", () => {
+      const paused = !sea.classList.contains("is-paused");
+      setPaused(paused);
+      try { localStorage.setItem(SEA_PAUSED, paused ? "1" : "0"); } catch (e) {}
+    });
+    sea.after(toggle);
+
+    // 메뉴 높이만큼 바다를 끌어올리고(모바일은 메뉴가 두 줄), 하늘 위에 있는 동안 메뉴 바탕을 지운다
+    const root = document.documentElement;
+    const far = sea.querySelector(".sea-wave--far");
+    const sync = () => {
+      root.style.setProperty("--header-h", header.offsetHeight + "px");
+      header.classList.toggle("is-over-sea", far.getBoundingClientRect().top > header.offsetHeight - 2);
+    };
+    let queued = false;
+    const later = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; sync(); });
+    };
+    sync();
+    addEventListener("scroll", later, { passive: true });
+    addEventListener("resize", later);
+    if ("ResizeObserver" in window) new ResizeObserver(later).observe(header);
+
+    // 화면 밖에서는 파도를 멈춰 배터리를 아낀다
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => sea.classList.toggle("is-idle", !entry.isIntersecting)).observe(band);
+    }
+  }
+
+  // ── 부드러운 스크롤 (Lenis) ───────────────────────────
+  //   마우스 휠로 내릴 때 뚝뚝 끊기지 않고 미끄러지듯 움직인다. 2027 트렌드 자료에서 수상작 홈페이지의 66% 가 쓰는 방식.
+  //   · 휴대폰·태블릿(손가락 스크롤)은 원래 스크롤 그대로라 아예 불러오지 않는다.
+  //   · 기기에서 '동작 줄이기'를 켰으면 쓰지 않는다.
+  //   · 코드 블록·표처럼 안에서 스크롤되는 곳과 사진 크게 보기 안에서는 원래 스크롤.
+  //   · 목차·본문 건너뛰기 같은 페이지 안 링크는 브라우저 기본 동작(부드럽게 이동 + 초점 이동)을 그대로 쓴다.
+  //   라이브러리는 assets/js/vendor/lenis.min.js (외부 서버에서 불러오지 않음).
+  let lenis = null;
+
+  function smoothScroll() {
+    if (!SITE.smoothScroll || lenis) return;
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const script = document.createElement("script");
+    script.src = url("assets/js/vendor/lenis.min.js");
+    script.onload = () => {
+      if (typeof window.Lenis !== "function") return;
+      lenis = new window.Lenis({
+        lerp: 0.1,               // 클수록 빨리 멈춘다 (0.05 아주 미끄러움 ~ 0.2 거의 그대로)
+        wheelMultiplier: 1,
+        smoothWheel: true,
+        allowNestedScroll: true, // 안쪽 스크롤 영역은 그 영역이 먼저 스크롤
+        anchors: false,
+        autoRaf: true,
+        stopInertiaOnNavigate: true,
+      });
+      if (isOpen()) lenis.stop();
+    };
+    document.head.appendChild(script);
+  }
+
   function renderFooter() {
     const footer = document.querySelector("[data-site-footer]");
     if (!footer) return;
@@ -202,6 +327,7 @@
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-label", "사진 크게 보기");
+    box.setAttribute("data-lenis-prevent", ""); // 확대한 사진은 원래 스크롤로 둘러본다
     box.hidden = true;
     box.innerHTML = `
       <figure class="lightbox-figure"><div class="lightbox-stage"><img alt="" /></div><figcaption></figcaption></figure>
@@ -324,6 +450,7 @@
     box.hidden = false;
     show(i);
     document.documentElement.classList.add("is-locked");
+    if (lenis) lenis.stop();
     box.querySelector(".lightbox-close").focus();
   }
 
@@ -334,7 +461,8 @@
     box.classList.remove("is-loading");
     box.hidden = true;
     document.documentElement.classList.remove("is-locked");
-    if (opener) opener.focus();
+    if (lenis) lenis.start();
+    if (opener) opener.focus({ preventScroll: true });
   }
 
   function isOpen() {
@@ -398,7 +526,9 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     renderHeader();
+    renderHorizon();
     renderFooter();
     prepareFigures();
+    smoothScroll();
   });
 })();
