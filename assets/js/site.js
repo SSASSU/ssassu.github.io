@@ -94,6 +94,7 @@
         excerpt: g.story || "",
         location: g.place || "",
         cover: base + g.filename,
+        full: g.full ? base + g.full : "", // 고화질 (prepare_photo.py 가 만든 -full.webp)
         href: null, // 페이지 없이 크게 보기로 연다
       })
     );
@@ -170,18 +171,27 @@
   }
 
   // ── 사진 크게 보기 ─────────────────────────────────────
-  //   · <a href="사진" data-lightbox data-caption="설명"> 링크 (전시실의 사진 한 장)
+  //   · <a href="사진" data-lightbox data-caption="설명"> 링크 (첫 화면의 사진 한 장)
   //   · 사진 글/작업 글 본문의 <figure> 안 사진
   //   같은 페이지의 사진끼리 ← → 로 넘겨 볼 수 있다.
-  let box, items = [], current = 0, opener;
+  //   data-full 에 고화질 주소가 있으면 화면용 사진을 먼저 보여 주고, 고화질이 오면 바꿔 끼운다.
+  //   사진을 누르거나 Z 키를 누르면 실제 크기로 확대되고, 끌어서 둘러본다.
+  let box, stage, items = [], current = 0, opener, zoomed = false, drag = null, loadToken = 0;
+
+  function absolute(src) {
+    return src ? new URL(src, location.href).href : "";
+  }
 
   function lightboxItems() {
     const links = [...document.querySelectorAll("a[data-lightbox]")].map((a) => ({
-      el: a, src: a.href, alt: a.dataset.alt || "", caption: a.dataset.caption || "",
+      el: a, src: a.href, full: absolute(a.dataset.full), alt: a.dataset.alt || "", caption: a.dataset.caption || "",
     }));
     const figures = [...document.querySelectorAll("[data-post] figure img")].map((img) => {
       const fc = img.closest("figure").querySelector("figcaption");
-      return { el: img, src: img.currentSrc || img.src, alt: img.alt, caption: fc ? fc.textContent.replace(/\s+/g, " ").trim() : "" };
+      return {
+        el: img, src: img.currentSrc || img.src, full: absolute(img.dataset.full), alt: img.alt,
+        caption: fc ? fc.textContent.replace(/\s+/g, " ").trim() : "",
+      };
     });
     return [...links, ...figures];
   }
@@ -194,29 +204,115 @@
     box.setAttribute("aria-label", "사진 크게 보기");
     box.hidden = true;
     box.innerHTML = `
-      <figure class="lightbox-figure"><img alt="" /><figcaption></figcaption></figure>
+      <figure class="lightbox-figure"><div class="lightbox-stage"><img alt="" /></div><figcaption></figcaption></figure>
+      <button class="lightbox-btn lightbox-zoom" type="button" hidden>확대</button>
       <button class="lightbox-btn lightbox-close" type="button" aria-label="닫기">닫기</button>
       <button class="lightbox-btn lightbox-prev" type="button" aria-label="이전 사진">‹</button>
       <button class="lightbox-btn lightbox-next" type="button" aria-label="다음 사진">›</button>`;
     document.body.appendChild(box);
+    stage = box.querySelector(".lightbox-stage");
+    const img = stage.querySelector("img");
     box.querySelector(".lightbox-close").addEventListener("click", closeLightbox);
     box.querySelector(".lightbox-prev").addEventListener("click", () => show(current - 1));
     box.querySelector(".lightbox-next").addEventListener("click", () => show(current + 1));
+    box.querySelector(".lightbox-zoom").addEventListener("click", () => setZoom(!zoomed));
     box.addEventListener("click", (e) => {
       if (e.target === box || e.target.classList.contains("lightbox-figure")) closeLightbox();
     });
+    img.addEventListener("load", syncZoomButton);
+
+    // 누르면 확대, 확대한 상태에서는 끌어서 둘러보고 한 번 누르면 원래대로
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop, moved: false };
+      if (zoomed) stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+      if (zoomed) {
+        stage.scrollLeft = drag.left - dx;
+        stage.scrollTop = drag.top - dy;
+      }
+    });
+    stage.addEventListener("pointerup", (e) => {
+      const d = drag;
+      drag = null;
+      if (!d || d.moved) return;
+      if (zoomed) setZoom(false);
+      else if (e.target === img) setZoom(true, e);
+    });
+    stage.addEventListener("pointercancel", () => (drag = null));
+  }
+
+  function canZoom() {
+    const img = stage.querySelector("img");
+    if (!img.naturalWidth) return false;
+    if (zoomed) return true;
+    return img.naturalWidth > img.clientWidth * 1.15 || img.naturalHeight > img.clientHeight * 1.15;
+  }
+
+  function syncZoomButton() {
+    const btn = box.querySelector(".lightbox-zoom");
+    btn.hidden = !canZoom();
+    btn.textContent = zoomed ? "맞춤" : "확대";
+    btn.setAttribute("aria-pressed", String(zoomed));
+    stage.classList.toggle("can-zoom", !btn.hidden);
+  }
+
+  // 확대할 때 누른 곳이 화면 가운데에 오도록
+  function setZoom(on, at) {
+    if (on === zoomed || (on && !canZoom())) return;
+    const img = stage.querySelector("img");
+    const r = img.getBoundingClientRect();
+    const fx = at ? (at.clientX - r.left) / r.width : 0.5;
+    const fy = at ? (at.clientY - r.top) / r.height : 0.5;
+    zoomed = on;
+    box.classList.toggle("is-zoomed", on);
+    if (on) focusPoint(fx, fy);
+    syncZoomButton();
+  }
+
+  function focusPoint(fx, fy) {
+    const img = stage.querySelector("img");
+    stage.scrollLeft = img.offsetLeft + img.offsetWidth * fx - stage.clientWidth / 2;
+    stage.scrollTop = img.offsetTop + img.offsetHeight * fy - stage.clientHeight / 2;
   }
 
   function show(i) {
     current = (i + items.length) % items.length;
     const it = items[current];
-    const img = box.querySelector("img");
+    const img = stage.querySelector("img");
+    if (zoomed) setZoom(false);
     img.src = it.src;
     img.alt = it.alt || it.caption;
     box.querySelector("figcaption").textContent = it.caption;
     const many = items.length > 1;
     box.querySelector(".lightbox-prev").hidden = !many;
     box.querySelector(".lightbox-next").hidden = !many;
+    syncZoomButton();
+
+    // 고화질은 뒤에서 받아 두었다가 바꿔 끼운다 (그사이 다른 사진으로 넘어가면 버린다)
+    const token = ++loadToken;
+    box.classList.remove("is-loading");
+    if (!it.full || it.full === it.src) return;
+    box.classList.add("is-loading");
+    const hi = new Image();
+    hi.decoding = "async";
+    hi.onload = () => {
+      if (token !== loadToken) return;
+      box.classList.remove("is-loading");
+      // 확대 중이면 보던 위치를 지킨다
+      const keep = zoomed && {
+        fx: (stage.scrollLeft + stage.clientWidth / 2 - img.offsetLeft) / img.offsetWidth,
+        fy: (stage.scrollTop + stage.clientHeight / 2 - img.offsetTop) / img.offsetHeight,
+      };
+      img.src = it.full;
+      if (keep) img.decode().catch(() => {}).then(() => focusPoint(keep.fx, keep.fy));
+    };
+    hi.onerror = () => token === loadToken && box.classList.remove("is-loading");
+    hi.src = it.full;
   }
 
   function openLightbox(el) {
@@ -225,14 +321,17 @@
     const i = items.findIndex((it) => it.el === el);
     if (i < 0) return;
     opener = el;
-    show(i);
     box.hidden = false;
+    show(i);
     document.documentElement.classList.add("is-locked");
     box.querySelector(".lightbox-close").focus();
   }
 
   function closeLightbox() {
     if (!box || box.hidden) return;
+    if (zoomed) setZoom(false);
+    loadToken++;
+    box.classList.remove("is-loading");
     box.hidden = true;
     document.documentElement.classList.remove("is-locked");
     if (opener) opener.focus();
@@ -254,9 +353,10 @@
 
   document.addEventListener("keydown", (e) => {
     if (isOpen()) {
-      if (e.key === "Escape") closeLightbox();
+      if (e.key === "Escape") zoomed ? setZoom(false) : closeLightbox();
       else if (e.key === "ArrowLeft") show(current - 1);
       else if (e.key === "ArrowRight") show(current + 1);
+      else if (e.key === "z" || e.key === "Z") setZoom(!zoomed);
       else if (e.key === "Tab") {
         // 창 안에서만 초점이 돈다
         const btns = [...box.querySelectorAll("button:not([hidden])")];

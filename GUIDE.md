@@ -40,7 +40,60 @@ JSON 형식은 `tools/new_work.py` 맨 위 설명에 있습니다.
 python tools/prepare_photo.py ~/Pictures/원본.jpg
 ```
 
-모든 사진은 올리기 전에 이 도구를 거치세요. 위치(GPS) 같은 메타데이터를 지우고, 회전을 바로잡고, WebP로 줄여 줍니다.
+모든 사진은 올리기 전에 이 도구를 거치세요. 위치(GPS) 같은 메타데이터를 지우고, 회전을 바로잡고, WebP로 바꿔 줍니다.
+사진 글 본문에 넣을 `<figure>` 코드와 촬영 정보(카메라·렌즈·조리개·셔터·ISO) 한 줄도 출력합니다.
+
+## 고화질 사진
+
+사진마다 두 장을 만듭니다.
+
+| 파일 | 크기 | 쓰이는 곳 |
+|---|---|---|
+| `이름.webp` | 긴 변 1600px | 첫 화면, 휴대폰, 일반 화면 |
+| `이름-full.webp` | 긴 변 3840px (4K) | 레티나·고해상도 화면의 본문, 크게 보기 |
+
+- 크게 보기에서는 화면용을 먼저 띄우고, 고화질이 다 받아지면 바꿔 끼웁니다 (위쪽에 가는 빛줄기가 지나가는 동안 받는 중).
+- 크게 보기에서 사진을 누르거나 `Z` 키를 누르면 **실제 크기로 확대**되고, 끌어서 둘러볼 수 있습니다. 다시 누르거나 `Esc` 로 돌아옵니다.
+- 원본 해상도 그대로 올리려면 `--full-max 0`, 고화질이 필요 없으면 `--no-full`.
+- 원본이 1600px 보다 작으면 고화질은 만들지 않습니다.
+
+고화질 사진은 금방 커지므로(한 장에 1~3MB) **Cloudflare R2** 에 두는 것을 권합니다.
+GitHub Pages 는 사이트 전체 1GB 제한이 있고, 저장소에 넣은 사진은 지워도 기록에 남아 계속 무거워집니다.
+
+## Cloudflare R2
+
+R2 를 켜면 도구들이 사진을 `r2/` 폴더(git 에 올라가지 않는 로컬 사본)에 저장하고 R2 에 바로 올리며,
+글에는 R2 주소(`https://img.ssassu.com/...`)를 적습니다. 저장소에는 HTML 과 목록만 올라갑니다.
+
+1. **버킷 만들기**: Cloudflare 대시보드 → R2 → Create bucket (예: `ssassu-photos`).
+2. **공개 주소 연결**: 버킷 → Settings → Public access → Custom Domains 에서 `img.ssassu.com` 연결.
+   (도메인이 Cloudflare DNS 에 있어야 합니다. `r2.dev` 주소는 속도 제한이 있어 시험용으로만 쓰세요.)
+3. **API 토큰**: R2 → Manage R2 API Tokens → Create API token.
+   권한은 *Object Read & Write*, 대상은 이 버킷만. Access Key ID, Secret Access Key, 계정 ID 를 적어 둡니다.
+4. **설정 파일**: 저장소 맨 위에 `.r2.env` 를 만듭니다. 이 파일은 `.gitignore` 에 있어 커밋되지 않습니다.
+
+   ```
+   R2_ACCOUNT_ID=계정 ID
+   R2_ACCESS_KEY_ID=Access Key ID
+   R2_SECRET_ACCESS_KEY=Secret Access Key
+   R2_BUCKET=ssassu-photos
+   ```
+
+5. **boto3 설치**: `pip install boto3`
+6. **사이트 설정**: `assets/js/gallery.js` 에서
+
+   ```js
+   USE_CDN: true,
+   CDN_BASE_URL: "https://img.ssassu.com/",
+   ```
+
+7. **연결 확인**: `python tools/r2.py --check`
+
+그다음부터는 `prepare_photo.py`, `new_work.py` 가 알아서 올립니다. 올리다 실패한 사진은 `python tools/r2.py` 로 다시 올리면
+아직 없는 것만 올라갑니다. `node tools/build.mjs` 는 글에 쓰인 R2 사진이 실제로 올라가 있는지도 확인합니다.
+
+- 같은 이름으로 사진을 바꿔 올리면 브라우저 캐시 때문에 최대 30일 동안 예전 사진이 보일 수 있습니다. 고친 사진은 새 이름으로 올리세요.
+- R2 키와 토큰은 절대 커밋하지 마세요. 실수로 올렸다면 Cloudflare 에서 토큰을 바로 삭제하고 새로 만드세요.
 
 ## 직접 만들기
 
@@ -72,7 +125,7 @@ node tools/build.mjs
 | 사이트 이름, 첫 화면 문구, GitHub 주소 | `assets/js/site.js` 맨 위 `SITE` |
 | 분류 이름·소개·순서 | `assets/js/posts.js` 의 `ROOMS` |
 | 디자인 스타일 | `assets/js/theme-init.js` 의 `STYLE` |
-| 이미지 CDN | `assets/js/gallery.js` 의 `GALLERY_CONFIG` |
+| 사진 저장 위치 (저장소 / Cloudflare R2) | `assets/js/gallery.js` 의 `GALLERY_CONFIG` |
 | 색, 여백, 글꼴 | `assets/css/style.css` 맨 위 디자인 토큰 |
 
 ### 디자인 스타일 3종
@@ -82,12 +135,28 @@ node tools/build.mjs
 
 | 스타일 | 느낌 | 점수 |
 |---|---|---|
-| `salon` **Warm Salon** (기본) | 따뜻한 벽, 원목 액자와 매트, 세리프 제목, 어두운 전시실의 조명 | **53** / 60 |
+| `salon` **Warm Salon** (기본) | 따뜻한 벽, 원목 액자와 매트, 세리프 제목. 어두운 모드는 남색 벽·금박 액자의 밤 전시실 | **53** / 60 |
 | `luminous` Luminous | 2027 트렌드: 아주 큰 굵은 글자, 높은 대비, Luminous Blue, 액자 없음 | 45 / 60 |
 | `cube` White Cube | 현대미술관의 흰 벽, 얇은 검은 액자, 산세리프 | 44 / 60 |
 
 평가 기준(각 10점): 미술관 컨셉 적합도, 가독성·접근성, 글 종류별 표현력, 2026~27 트렌드 부합도,
 오래 봐도 질리지 않는지, 다크 모드 완성도. 세 스타일 모두 글자 명암 대비가 밝은·어두운 모드 모두 WCAG AA(4.5:1) 이상입니다.
+
+### 어두운 모드: 밤의 전시실
+
+검은 단색 벽 대신 벽 색과 액자를 바꾼 후보 4개를 비교해 골랐습니다 (100점 만점).
+모든 후보에 벽 질감, 천장 조명, 작품마다 따뜻한 스포트라이트를 같이 넣었습니다.
+
+| 후보 | 분위기 30 | 사진이 돋보임 25 | 가독성 20 | 선호도·트렌드 15 | 밝은 모드와 어울림 10 | 합계 |
+|---|---|---|---|---|---|---|
+| 이전 (검정 단색) | 9 | 17.5 | 16 | 6 | 9 | 57.5 |
+| 딥 틸 + 황동선 | 21 | 15 | 18 | 12 | 6 | 72 |
+| **네이비 + 금박 액자** (채택) | **27** | **20** | **18** | **13.5** | 6 | **84.5** |
+| 옥스블러드 + 금박 | 24 | 15 | 18 | 9 | 8 | 74 |
+| 차콜 + 검정 액자 | 18 | 22.5 | 18 | 9 | 8 | 75.5 |
+
+남색은 여러 나라 조사에서 가장 많이 좋아하는 색 계열이고, 금박 액자와 함께 고전 미술관의 밤 분위기를 냅니다.
+글자 대비는 본문 15:1, 보조 글자 7.8:1 입니다. 색은 `assets/css/style.css` 의 `[data-theme="dark"]` 토큰에서 바꿉니다.
 
 ## 보안 메모
 
@@ -97,3 +166,5 @@ node tools/build.mjs
 - 화면에 넣는 텍스트는 모두 이스케이프(`Site.esc`)를 거칩니다. 새 기능을 만들 때도 같은 함수를 쓰세요.
 - 폰트(Pretendard Variable, Noto Serif KR, OFL)는 사이트에 직접 포함되어 있어 외부 폰트 서버로 요청하지 않습니다.
 - 저장소와 커밋 히스토리는 전부 공개입니다. 비밀번호, API 키, 개인정보는 커밋하지 마세요.
+  R2 설정 파일 `.r2.env` 와 사진 사본 폴더 `r2/` 는 `.gitignore` 에 들어 있습니다.
+- R2 의 사진은 `img-src https:` 로 허용되어 CSP 를 바꿀 필요가 없습니다.

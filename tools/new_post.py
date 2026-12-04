@@ -6,7 +6,8 @@
 
   글 종류(--type, 기본 tech):
     tech   기술 — 목차, 코드 복사, 강조 상자
-    photo  사진 — 액자 전시. --cover 대표사진.webp, --location, --camera
+    photo  사진 — 액자 전시. --cover assets/images/gallery/대표.webp, --location, --camera
+             (사진은 먼저 tools/prepare_photo.py 로 변환하고, 출력된 '글 본문' 코드를 본문에 붙여 넣는다)
     diary  일기 — 날짜 표지. --weather, --mood
 
 본문 파일에는 <p>, <h2>, <pre>, <figure> 같은 본문 HTML만 적는다.
@@ -16,7 +17,7 @@ import argparse
 import datetime
 from pathlib import Path
 
-from page import ROOT, check_slug, post_page, with_entry, write
+from page import ROOT, check_slug, local_image, post_page, with_entry, write
 
 EXTRAS = {
     "photo": ("cover", "location", "camera"),
@@ -38,7 +39,7 @@ def main():
     out, index = ROOT / "posts" / f"{a.slug}.html", ROOT / "assets/js/posts.js"
     if out.exists():
         p.error(f"이미 있는 글입니다: {out.name}")
-    if a.cover and not (ROOT / a.cover).is_file():
+    if a.cover and not local_image(a.cover).is_file():
         p.error(f"표지 사진이 없습니다: {a.cover} (tools/prepare_photo.py 로 먼저 변환하세요)")
     tags = [t.strip() for t in a.tags.split(",") if t.strip()]
     body = Path(a.body).read_text(encoding="utf-8").rstrip()

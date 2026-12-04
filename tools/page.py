@@ -12,6 +12,44 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
 
 DATA_SCRIPTS = ("posts", "works", "gallery")
 
+# ── 사진 저장 위치 ───────────────────────────────────────
+#  gallery.js 의 GALLERY_CONFIG 에서 CDN(Cloudflare R2)을 켜면
+#    변환한 사진은 r2/ (git 에 올라가지 않는 로컬 사본)에 저장하고 R2 에 올리며,
+#    글에는 R2 주소를 적는다.
+#  꺼져 있으면 지금까지처럼 assets/images/ 에 저장하고 git 으로 올린다.
+#  어느 쪽이든 사진의 "키"는 assets/images/ 아래 경로와 같다 (gallery/x.webp, works/slug/cover.webp).
+IMAGES = ROOT / "assets" / "images"
+STAGING = ROOT / "r2"
+
+
+def cdn_base():
+    """CDN(R2) 주소. 꺼져 있으면 빈 문자열."""
+    js = (ROOT / "assets/js/gallery.js").read_text(encoding="utf-8")
+    block = re.search(r"const GALLERY_CONFIG\s*=\s*\{(.*?)\};", js, re.S)
+    cfg = re.sub(r"^\s*//.*$", "", block.group(1), flags=re.M) if block else ""  # 주석 줄의 예시는 무시
+    on = re.search(r"USE_CDN:\s*(true|false)", cfg)
+    base = re.search(r'CDN_BASE_URL:\s*"([^"]*)"', cfg)
+    if on and on.group(1) == "true" and base and base.group(1).strip():
+        return base.group(1).strip().rstrip("/") + "/"
+    return ""
+
+
+def image_root():
+    """변환한 사진을 저장할 폴더."""
+    return STAGING if cdn_base() else IMAGES
+
+
+def image_url(key, root="../"):
+    """사진 키(gallery/x.webp)를 글에 적을 주소로."""
+    base = cdn_base()
+    return base + key if base else f"{root}assets/images/{key}"
+
+
+def local_image(logical):
+    """목록 파일에 적는 경로(assets/images/...)의 실제 파일 위치."""
+    prefix = "assets/images/"
+    return image_root() / logical[len(prefix):] if logical.startswith(prefix) else ROOT / logical
+
 
 def head(title, desc, root="../", extra=""):
     full = SITE if title == SITE else f"{title} · {SITE}"
@@ -67,16 +105,31 @@ def post_page(type_, title, desc, body, root="../", extra=""):
 ''' + foot(root, (*DATA_SCRIPTS, "site", "post"))
 
 
-def figure(src, alt, width, height, caption_title="", caption="", cls="", eager=False):
-    """사진 한 장 = 액자 하나. 누르면 크게 보기(site.js)."""
+SIZES = {
+    "": "(min-width: 1000px) 940px, 100vw",
+    "wide": "(min-width: 1320px) 1240px, 100vw",
+    "grid": "(min-width: 1000px) 470px, 100vw",
+}
+
+
+def figure(src, alt, width, height, caption_title="", caption="", cls="", eager=False,
+           full="", full_width=0, layout=None):
+    """사진 한 장 = 액자 하나. 누르면 크게 보기(site.js).
+    full 이 있으면 레티나 화면에서는 고화질을 쓰고(srcset), 크게 볼 때도 고화질을 띄운다(data-full)."""
     load = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    src, full = escape(src), escape(full)
+    hi = ""
+    if full and full_width:
+        sizes = SIZES.get(layout if layout is not None else cls, SIZES[""])
+        hi = (f' srcset="{src} {width}w, {full} {full_width}w" sizes="{sizes}"'
+              f' data-full="{full}"')
     cap = ""
     if caption_title or caption:
         strong = f"<strong>{escape(caption_title)}</strong>" if caption_title else ""
         cap = f"\n          <figcaption>{strong}{escape(caption)}</figcaption>"
     klass = f' class="{cls}"' if cls else ""
     return (f'        <figure{klass}>\n'
-            f'          <img src="{src}" width="{width}" height="{height}" alt="{escape(alt)}" {load} decoding="async" />'
+            f'          <img src="{src}"{hi} width="{width}" height="{height}" alt="{escape(alt)}" {load} decoding="async" />'
             f'{cap}\n        </figure>')
 
 

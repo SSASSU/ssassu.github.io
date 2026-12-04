@@ -20,11 +20,19 @@
   // 헤더 메뉴가 현재 분류를 표시할 수 있게 먼저 정해 둔다.
   document.body.dataset.type = type;
 
-  // gallery.js 에서 이미지 CDN 을 켰다면 본문의 assets/images/ 사진을 CDN 주소로 바꾼다.
+  // gallery.js 에서 이미지 CDN(R2)을 켰는데 본문에 assets/images/ 주소가 남아 있으면 CDN 주소로 바꾼다.
+  // (도구로 만든 글은 처음부터 CDN 주소가 들어가므로 손으로 쓴 글을 위한 것)
   const local = url("assets/images/");
   if (image("assets/images/") !== local) {
+    const toCdn = (src) => {
+      const abs = new URL(src, location.href).href;
+      return abs.startsWith(local) ? image(abs.slice(window.Site.root.length)) : src;
+    };
     article.querySelectorAll("img").forEach((img) => {
-      if (img.src.startsWith(local)) img.src = image(img.src.slice(window.Site.root.length));
+      if (img.dataset.full) img.dataset.full = toCdn(img.dataset.full);
+      const srcset = img.getAttribute("srcset");
+      if (srcset) img.srcset = srcset.split(",").map((c) => c.trim().replace(/^\S+/, toCdn)).join(", ");
+      if (img.src.startsWith(local)) img.src = toCdn(img.src);
     });
   }
 

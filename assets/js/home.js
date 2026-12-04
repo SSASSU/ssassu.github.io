@@ -119,7 +119,7 @@
     // 페이지가 있으면 페이지로, 사진 한 장이면 크게 보기로
     const open = p.href
       ? `href="${esc(p.href)}"`
-      : `href="${esc(image(p.cover))}" data-lightbox data-alt="${esc(p.title)}" data-caption="${esc([p.title, p.location, p.excerpt].filter(Boolean).join(" — "))}"`;
+      : `href="${esc(image(p.cover))}" data-lightbox${p.full ? ` data-full="${esc(image(p.full))}"` : ""} data-alt="${esc(p.title)}" data-caption="${esc([p.title, p.location, p.excerpt].filter(Boolean).join(" — "))}"`;
     const meta = p.kind === "work" && p.category ? `${esc(room.label)} · ${esc(p.category)}` : esc(room.label);
     return `
       <li class="work work--${esc(p.type)}${featured}">

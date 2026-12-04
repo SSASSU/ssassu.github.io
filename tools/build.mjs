@@ -2,11 +2,12 @@
 // ─────────────────────────────────────────────────────────────
 //  글(posts.js)·작업(works.js)·사진(gallery.js) 목록을 읽어
 //  feed.xml(RSS), sitemap.xml, robots.txt 를 만들고 빠진 파일을 확인합니다.
+//  사진이 Cloudflare R2(CDN)에 있으면 실제로 올라가 있는지 주소로 확인합니다.
 //  새 글을 추가한 뒤 실행하세요:   node tools/build.mjs
 //
 //  사이트 주소는 CNAME 파일(커스텀 도메인)이 있으면 그걸, 없으면 아래 값을 씁니다.
 // ─────────────────────────────────────────────────────────────
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -47,7 +48,24 @@ const pages = [
 ].sort((a, b) => (a.date < b.date ? 1 : -1));
 
 const problems = [];
+const warnings = [];
 const dateOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
+
+// ── 사진 주소 확인 ─────────────────────────────────────
+// 저장소 안 경로는 파일이 있는지, CDN(R2) 주소는 HEAD 요청으로 올라가 있는지 본다.
+const cfg = ctx.GALLERY_CONFIG || {};
+const CDN = cfg.USE_CDN && cfg.CDN_BASE_URL ? cfg.CDN_BASE_URL.replace(/\/?$/, "/") : "";
+const toUrl = (logical) => (CDN && logical.startsWith("assets/images/") ? CDN + logical.slice("assets/images/".length) : logical);
+const remote = new Map(); // url → 어디서 쓰는지
+const needImage = (ref, where) => {
+  if (!ref || ref.startsWith("data:")) return;
+  if (/^https?:\/\//.test(ref)) {
+    if (CDN && ref.startsWith(CDN)) remote.set(ref, where);
+    return;
+  }
+  if (!existsSync(join(ROOT, ref))) problems.push(`${where}: 사진 ${ref} 이 없습니다`);
+};
+
 const seen = new Set();
 for (const p of pages) {
   if (seen.has(p.path)) problems.push(`${p.path}: 같은 slug 가 두 번 있습니다`);
@@ -55,12 +73,48 @@ for (const p of pages) {
   if (!existsSync(join(ROOT, p.path))) problems.push(`${p.path} 파일이 없습니다`);
   if (!ctx.ROOMS[p.type]) problems.push(`${p.slug}: 알 수 없는 type "${p.type}" (tech | photo | diary)`);
   if (!dateOk(p.date)) problems.push(`${p.slug}: 날짜 형식은 YYYY-MM-DD`);
-  if (p.cover && !/^https?:/.test(p.cover) && !existsSync(join(ROOT, p.cover))) problems.push(`${p.slug}: 표지 ${p.cover} 가 없습니다`);
+  if (p.cover) needImage(toUrl(p.cover), `${p.slug} 표지`);
 }
+const galleryBase = cfg.LOCAL_BASE_URL || "assets/images/gallery/";
 for (const g of ctx.GALLERY_DATA) {
-  const file = join(ctx.GALLERY_CONFIG.LOCAL_BASE_URL || "assets/images/gallery/", g.filename || "");
-  if (!g.filename || !existsSync(join(ROOT, file))) problems.push(`gallery.js: 사진 ${file} 이 없습니다`);
+  if (!g.filename) problems.push("gallery.js: filename 이 빠진 항목이 있습니다");
+  else needImage(toUrl(galleryBase + g.filename), `gallery.js ${g.filename}`);
+  if (g.full) needImage(toUrl(galleryBase + g.full), `gallery.js ${g.full}`);
   if (!dateOk(g.date)) problems.push(`gallery.js: ${g.filename} 날짜 형식은 YYYY-MM-DD`);
+}
+
+// 글·작업 본문의 <img src / srcset / data-full>
+const attr = /\b(src|data-full|srcset)="([^"]*)"/g;
+for (const dir of ["posts", "works"]) {
+  if (!existsSync(join(ROOT, dir))) continue;
+  for (const file of readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".html"))) {
+    const html = readFileSync(join(ROOT, dir, file), "utf8");
+    for (const tag of html.match(/<img\b[^>]*>/g) || []) {
+      for (const [, name, value] of tag.matchAll(attr)) {
+        const refs = name === "srcset" ? value.split(",").map((c) => c.trim().split(/\s+/)[0]) : [value];
+        for (const ref of refs.filter(Boolean)) {
+          const local = /^https?:|^data:/.test(ref) ? ref : join(dir, ref).replace(/\\/g, "/");
+          needImage(local, `${dir}/${file}`);
+        }
+      }
+    }
+  }
+}
+
+if (remote.size) {
+  const list = [...remote.entries()];
+  let offline = 0;
+  const head = async ([u, where]) => {
+    try {
+      const r = await fetch(u, { method: "HEAD", signal: AbortSignal.timeout(10000) });
+      if (r.status === 404 || r.status === 403) problems.push(`${where}: R2 에 사진이 없습니다 (${r.status}) ${u}`);
+      else if (!r.ok) warnings.push(`${where}: ${u} 응답 ${r.status}`);
+    } catch {
+      offline++;
+    }
+  };
+  for (let i = 0; i < list.length; i += 8) await Promise.all(list.slice(i, i + 8).map(head));
+  if (offline) warnings.push(`R2 사진 ${offline}장은 연결이 안 돼 확인하지 못했습니다 (인터넷 연결이나 CDN 주소를 확인하세요)`);
 }
 const posts = pages;
 
@@ -109,6 +163,11 @@ writeFileSync(join(ROOT, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /tem
 
 console.log(`사이트 주소: ${SITE_URL}`);
 console.log(`글 ${ctx.POSTS.length}편, 작업 ${ctx.WORKS.length}점, 사진 ${ctx.GALLERY_DATA.length}장 → feed.xml, sitemap.xml, robots.txt 생성`);
+if (CDN) console.log(`사진 주소: ${CDN} (R2) — ${remote.size}장 확인`);
+if (warnings.length) {
+  console.log("\n참고:");
+  warnings.forEach((m) => console.log("  - " + m));
+}
 if (problems.length) {
   console.log("\n확인이 필요한 항목:");
   problems.forEach((m) => console.log("  - " + m));
