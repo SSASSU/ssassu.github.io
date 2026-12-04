@@ -9,6 +9,7 @@
    6. 기술 글 / 7. 사진 글 / 8. 일기 글
    9. 소개, 404, 기타
    10. 시네마 스타일 (기본): 첫 화면 밤바다, 전체 메뉴, 액자 없는 전시
+   11. 로고·퍼스나콘 (site.js 의 SITE.logo, SITE.avatar 를 채우면 나온다)
    스타일은 assets/js/theme-init.js 의 STYLE 값으로 고릅니다.
    ═══════════════════════════════════════════════════════════════ */
 
@@ -2416,8 +2417,10 @@ html.is-menu-open[data-style="cinema"] .site-mark::before {
 
 .site-cta {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 9px;
+  white-space: nowrap;
   padding: 9px 15px;
   border-radius: 3px;
   background: var(--accent);
@@ -2442,8 +2445,10 @@ html.is-menu-open[data-style="cinema"] .site-mark::before {
 
 .menu-toggle {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 12px;
+  white-space: nowrap;
   min-height: 40px;
   padding: 0;
   border: 0;
@@ -2676,6 +2681,16 @@ html.is-menu-open[data-style="cinema"] .site-cta {
 /* 내 영상·사진은 영화처럼 어둡고 차분하게 눌러서, 밝은 장면에서도 제목이 읽히게 */
 .cine-media {
   filter: saturate(0.82) brightness(0.62) contrast(1.06);
+}
+
+/* heroDim: false — 원래 색 그대로 (제목 뒤 그늘은 .cine-shade 가 맡는다) */
+.cine-media--raw {
+  filter: none;
+}
+
+/* heroPixel: 도트 그림은 키워도 또렷하게 */
+.cine-media--pixel {
+  image-rendering: pixelated;
 }
 
 /* 사진 한 장을 배경으로 쓸 때: 아주 천천히 다가간다 */
@@ -2955,5 +2970,192 @@ html.is-menu-open[data-style="cinema"] .site-cta {
   .menu-list li {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   11. 로고·퍼스나콘 (site.js 의 SITE.logo, SITE.avatar)
+   ───────────────────────────────────────────────────────────────
+   · 로고: 머리말 마크 자리. 한 가지 색 로고는 그림 모양대로 글자색을 칠해서
+     어두운 첫 화면에서는 크림색, 밝은 테마에서는 먹색이 된다 (logoColor: true 면 원래 색).
+   · 퍼스나콘: 이름 옆에 작게(꼬리말, 글 끝 서명), 소개 페이지에는 큰 그림(SITE.profile).
+     도트 그림은 또렷하게 (image-rendering: pixelated), 크기는 site.js 가 정수 배로 맞춘다.
+   · ○○Dark 그림이 있으면 밝은 바탕용·어두운 바탕용을 바탕에 맞춰 바꿔 끼운다 (.brand-pair).
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 밝은 바탕용·어두운 바탕용 한 쌍: 바탕에 맞는 쪽만 보인다.
+   첫 화면 위 머리말과 전체 메뉴는 늘 어두운 바탕이라 어두운 쪽. */
+.brand-pair {
+  display: contents;
+}
+
+.brand-pair > .is-for-dark,
+[data-theme="dark"] .brand-pair > .is-for-light,
+.site-header.is-over-hero .brand-pair > .is-for-light,
+html.is-menu-open .site-header .brand-pair > .is-for-light {
+  display: none;
+}
+
+[data-theme="dark"] .brand-pair > .is-for-dark,
+.site-header.is-over-hero .brand-pair > .is-for-dark,
+html.is-menu-open .site-header .brand-pair > .is-for-dark {
+  display: block;
+}
+
+.site-title.has-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.site-logo {
+  display: block;
+  flex: none;
+  height: var(--logo-h, 40px);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+
+.site-logo.is-ready {
+  opacity: 1;
+}
+
+.site-logo img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+.site-logo--mono {
+  background: currentColor;
+  -webkit-mask: var(--logo) center / contain no-repeat;
+  mask: var(--logo) center / contain no-repeat;
+}
+
+.site-logo--mono img {
+  opacity: 0; /* 자리만 잡고, 보이는 건 위의 칠 */
+}
+
+/* 가로로 긴 글자 로고: 로고가 이름을 대신한다 (이름 글자는 화면 읽기 프로그램에만) */
+.site-title.is-wordmark {
+  --logo-h: 26px;
+}
+
+.site-title.is-wordmark .site-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.persona {
+  --persona-h: 20px;
+  display: inline-block;
+  flex: none;
+  height: var(--persona-h);
+  width: auto;
+  vertical-align: middle;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+
+.persona.is-ready {
+  opacity: 1;
+}
+
+.persona--pixel {
+  image-rendering: pixelated;
+}
+
+.persona--pixel.is-shrunk {
+  image-rendering: auto;
+}
+
+.site-footer-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.persona--footer {
+  --persona-h: 28px;
+}
+
+/* 글 끝 서명: 오른쪽 아래에 퍼스나콘과 이름 */
+.post-sign {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: clamp(48px, 7vw, 80px) 0 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+}
+
+.post-sign + .pager {
+  margin-top: 28px;
+}
+
+.persona--sign {
+  --persona-h: 40px;
+}
+
+.about-persona {
+  margin-bottom: clamp(24px, 4vw, 36px);
+  line-height: 0;
+}
+
+.persona--large {
+  --persona-h: 184px;
+}
+
+[data-style="cinema"] .post-sign span {
+  font-family: var(--font-cine);
+  font-size: 1.25rem;
+  font-style: italic;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+/* 404: 길 잃은 쥐 */
+.error-mark {
+  margin-bottom: clamp(8px, 2vw, 20px);
+}
+
+.error-mark img {
+  display: block;
+  width: clamp(200px, 34vw, 340px);
+  height: auto;
+  margin: 0 auto;
+}
+
+/* 아주 좁은 휴대폰(375px 미만): 로고를 조금 줄이고 Menu 글자는 화면에서만 숨겨(아이콘만) 한 줄에 */
+@media (max-width: 374px) {
+  [data-style="cinema"] .site-title.has-logo {
+    --logo-h: 32px;
+    gap: 8px;
+  }
+
+  [data-style="cinema"] .site-actions {
+    gap: 14px;
+  }
+
+  [data-style="cinema"] .menu-toggle {
+    min-width: 44px; /* 아이콘만 남아도 누르기 쉽게 */
+    justify-content: flex-end;
+  }
+
+  [data-style="cinema"] .menu-toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }

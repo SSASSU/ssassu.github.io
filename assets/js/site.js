@@ -10,10 +10,24 @@
     headline: "만들고, 찍고, 기록합니다",
     tagline: "손으로 만든 것과 사진으로 담은 순간을 남깁니다.",
     github: "https://github.com/SSASSU",
+    // 로고와 퍼스나콘: 파일은 assets/images/brand/. 비워 두면 S 마크만 나온다.
+    //   ○○Dark 는 어두운 바탕용 그림. 밝은 바탕용과 짝으로 두면 바탕에 맞춰 바꿔 끼운다 (첫 화면 위 머리말은 늘 어두운 쪽).
+    logo: "assets/images/brand/ssassu-mark-light.svg", // 머리말 왼쪽 마크 (쥐)
+    logoDark: "assets/images/brand/ssassu-mark-dark.svg",
+    logoColor: true, // 짝 없이 한 장만 쓸 때 false 면 한 가지 색 로고로 보고 그림 모양대로 글자색을 칠한다
+    logoText: false, // 로고 그림 안에 이름 글자가 들어 있으면 true (옆의 이름 글자를 숨긴다)
+    avatar: "", // 이름 옆 작은 그림: 꼬리말 이름 옆, 글 끝 서명 (비우면 안 나옴)
+    avatarDark: "",
+    profile: "assets/images/brand/ssassu-personacon-light.svg", // 퍼스나콘: 소개 페이지 맨 위 (비우면 avatar)
+    profileDark: "assets/images/brand/ssassu-personacon-dark.svg",
+    avatarPixel: false, // 도트로 찍은 작은 그림이면 true: 정수 배로만 키워 또렷하게
     sea: true, // 첫 화면 뒤 움직이는 바다 (false 면 끔, 페이지 하나만 끄려면 <body data-no-horizon>)
     // 시네마 스타일 첫 화면 배경. 둘 다 비워 두면 밤바다를 화면에서 바로 그린다 (영상 파일 없이).
     heroVideo: "", // 예: "assets/video/hero.mp4" — 소리 없는 짧은 반복 영상 (저장소 안 파일만, 10MB 이하 권장)
     heroImage: "", // 예: "assets/images/gallery/sea.webp" — 영상 대신 사진 한 장 (영상을 쓰면 첫 장면으로 쓰임)
+    //   GIF 배너는 tools/hero_gif.py 로 영상으로 바꿔 넣는다 (위 두 줄과 아래 두 줄을 알아서 채움)
+    heroPixel: false, // 도트 그림이면 true: 키워도 번지지 않고 또렷하게
+    heroDim: true, // true: 제목이 잘 읽히게 배경을 어둡게 누른다. false: 원래 색 그대로 (위·아래 그늘만)
     smoothScroll: true, // 마우스 휠 스크롤을 미끄러지듯 부드럽게 (Lenis, false 면 끔)
   };
 
@@ -160,7 +174,7 @@
     header.outerHTML = `
       <header class="site-header">
         <div class="site-header-inner">
-          <a class="site-title" href="${esc(url("index.html"))}"><span class="site-mark" aria-hidden="true"></span><span class="site-name">${esc(SITE.title)}</span></a>
+          <a class="site-title${SITE.logo ? " has-logo" : ""}" href="${esc(url("index.html"))}">${markHTML()}<span class="site-name">${esc(SITE.title)}</span></a>
           <nav class="site-nav" aria-label="주 메뉴">
             ${roomLinks}
             <a href="${esc(url("about.html"))}"${active === "about" ? ' aria-current="page"' : ""}>소개</a>
@@ -341,19 +355,21 @@
       const idle = paused || !visible || document.hidden;
       stage.classList.toggle("is-idle", idle); // 필름 입자도 함께 멈춘다
       if (!ctl) return;
-      if (idle) ctl.pause();
+      if (idle || still) ctl.pause(); // '동작 줄이기'면 움직이지 않는다
       else ctl.play();
     };
 
-    if (SITE.heroVideo) {
+    const look = `${SITE.heroPixel ? " cine-media--pixel" : ""}${SITE.heroDim === false ? " cine-media--raw" : ""}`;
+    // '동작 줄이기'면 영상 대신 첫 장면(heroImage)을 멈춘 그림으로
+    if (SITE.heroVideo && !(still && SITE.heroImage)) {
       const v = document.createElement("video");
-      v.className = "cine-media";
+      v.className = "cine-media" + look;
       v.muted = true;
       v.loop = true;
       v.playsInline = true;
       v.setAttribute("muted", "");
       v.setAttribute("playsinline", "");
-      v.preload = still ? "metadata" : "auto";
+      v.preload = "auto";
       if (SITE.heroImage) v.poster = image(SITE.heroImage);
       v.src = url(SITE.heroVideo);
       v.addEventListener("loadeddata", () => v.classList.add("is-ready"));
@@ -361,7 +377,7 @@
       ctl = { play: () => v.play().catch(() => {}), pause: () => v.pause() };
     } else if (SITE.heroImage) {
       const img = new Image();
-      img.className = "cine-media cine-media--still";
+      img.className = "cine-media cine-media--still" + look;
       img.alt = "";
       img.decoding = "async";
       img.onload = () => img.classList.add("is-ready");
@@ -456,13 +472,103 @@
     document.head.appendChild(script);
   }
 
+  // ── 로고·퍼스나콘 ─────────────────────────────────────
+  //   그림 한 장, 또는 밝은 바탕용·어두운 바탕용 한 쌍(<span class="brand-pair">). 쌍이면 CSS 가 바탕에 맞는 쪽만 보여 준다.
+  //   한 가지 색 로고 한 장은 그림 모양대로 글자색을 칠한다(mask). 그 안의 투명한 <img> 가 원래 비율대로 자리를 잡는다.
+  //   그림 파일이 없으면 빼고, 짝이 남으면 그 짝을 어느 바탕에서나 보이게, 다 빠지면 로고는 S 마크로 돌아간다.
+  function brandImg(light, dark, cls, alt) {
+    if (!light) return "";
+    const img = (src, side) => `<img class="${cls}${side}" src="${esc(image(src))}" alt="${esc(alt || "")}" decoding="async" />`;
+    return dark ? `<span class="brand-pair">${img(light, " is-for-light")}${img(dark, " is-for-dark")}</span>` : img(light, "");
+  }
+
+  function watchBrand(img, ok, empty) {
+    const bad = () => {
+      const pair = img.closest(".brand-pair");
+      img.remove();
+      if (!pair) return empty();
+      const rest = pair.querySelectorAll("img");
+      rest.forEach((r) => r.classList.remove("is-for-light", "is-for-dark"));
+      if (!rest.length) {
+        pair.remove();
+        empty();
+      }
+    };
+    if (img.complete) (img.naturalWidth ? ok : bad)();
+    else {
+      img.addEventListener("load", ok, { once: true });
+      img.addEventListener("error", bad, { once: true });
+    }
+  }
+
+  function markHTML() {
+    if (!SITE.logo) return '<span class="site-mark" aria-hidden="true"></span>';
+    const mono = !SITE.logoDark && !SITE.logoColor;
+    return `<span class="site-logo${mono ? " site-logo--mono" : ""}" aria-hidden="true">${brandImg(SITE.logo, mono ? "" : SITE.logoDark, "site-logo-img")}</span>`;
+  }
+
+  function fitLogo() {
+    const box = document.querySelector(".site-logo");
+    if (!box) return;
+    const title = box.closest(".site-title");
+    title.classList.toggle("is-wordmark", !!SITE.logoText);
+    const imgs = [...box.querySelectorAll("img")];
+    if (box.classList.contains("site-logo--mono")) box.style.setProperty("--logo", `url(${JSON.stringify(imgs[0].src)})`);
+    imgs.forEach((img) =>
+      watchBrand(img, () => box.classList.add("is-ready"), () => {
+        if (box.querySelector("img")) return;
+        box.outerHTML = '<span class="site-mark" aria-hidden="true"></span>';
+        title.classList.remove("has-logo", "is-wordmark");
+      })
+    );
+  }
+
+  // 퍼스나콘. 보여 줄 높이는 CSS 의 --persona-h, 실제 크기는 그림이 오면 sizePersona 가 맞춘다.
+  function persona(cls, light, dark, alt) {
+    return brandImg(light || SITE.avatar, light ? dark : SITE.avatarDark, `persona${SITE.avatarPixel ? " persona--pixel" : ""} ${cls}`, alt);
+  }
+
+  function sizePersona(img) {
+    const holder = img.closest("[data-persona], .post-sign");
+    const fit = () => {
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !nh) return img.classList.add("is-ready"); // 크기 정보가 없는 SVG 는 CSS 높이 그대로
+      const target = parseFloat(getComputedStyle(img).getPropertyValue("--persona-h")) || 20;
+      // 도트 그림: 목표 높이보다 작으면 정수 배로만 키워 칸이 고르게. 크면 그냥 줄인다.
+      const k = SITE.avatarPixel && nh <= target ? Math.max(1, Math.round(target / nh)) : target / nh;
+      img.style.setProperty("height", `${Math.round(nh * k)}px`);
+      img.style.setProperty("width", `${Math.round(nw * k)}px`);
+      img.classList.toggle("is-shrunk", k < 1);
+      img.classList.add("is-ready");
+    };
+    watchBrand(img, fit, () => holder && holder.remove());
+  }
+
+  function renderPersonas() {
+    // 소개 페이지의 큰 그림 자리 (<div data-persona hidden>): SITE.profile, 없으면 퍼스나콘
+    document.querySelectorAll("[data-persona]").forEach((slot) => {
+      const html = SITE.profile
+        ? persona("persona--large", SITE.profile, SITE.profileDark, `${SITE.title} 퍼스나콘`)
+        : persona("persona--large", "", "", `${SITE.title} 퍼스나콘`);
+      if (!html) return slot.remove();
+      slot.innerHTML = html;
+      slot.hidden = false;
+    });
+    // 글 끝 서명: 퍼스나콘 + 이름 (다른 글 보기 바로 위)
+    const pager = document.querySelector("[data-post] [data-post-pager]");
+    if (SITE.avatar && pager) {
+      pager.insertAdjacentHTML("beforebegin", `<p class="post-sign">${persona("persona--sign")}<span>${esc(SITE.title)}</span></p>`);
+    }
+    document.querySelectorAll("img.persona").forEach(sizePersona);
+  }
+
   function renderFooter() {
     const footer = document.querySelector("[data-site-footer]");
     if (!footer) return;
     footer.outerHTML = `
       <footer class="site-footer">
         <div class="site-footer-inner">
-          <span>© ${new Date().getFullYear()} ${esc(SITE.title)}</span>
+          <span class="site-footer-sign">© ${new Date().getFullYear()} ${persona("persona--footer")}${esc(SITE.title)}</span>
           <span class="site-footer-links">
             <a href="${esc(url("feed.xml"))}">RSS</a>
             ${SITE.github ? `<a href="${esc(SITE.github)}" rel="noopener">GitHub</a>` : ""}
@@ -702,8 +808,10 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     renderHeader();
+    fitLogo();
     renderHorizon();
     renderFooter();
+    renderPersonas();
     prepareFigures();
     smoothScroll();
   });

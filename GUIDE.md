@@ -132,7 +132,9 @@ node tools/build.mjs
 | 디자인 스타일 | `assets/js/theme-init.js` 의 `STYLE` |
 | 사진 저장 위치 (저장소 / Cloudflare R2) | `assets/js/gallery.js` 의 `GALLERY_CONFIG` |
 | 색, 여백, 글꼴 | `assets/css/style.css` 맨 위 디자인 토큰 |
-| 첫 화면 배경 (밤바다 / 내 영상 / 내 사진) | `assets/js/site.js` 의 `SITE.heroVideo`, `SITE.heroImage` (둘 다 비우면 밤바다) |
+| 로고, 퍼스나콘 | 파일은 `assets/images/brand/`, 경로는 `assets/js/site.js` 의 `SITE.logo`, `SITE.avatar`, `SITE.profile` (아래 '로고와 퍼스나콘') |
+| 브라우저 탭 아이콘 | `assets/images/favicon.svg`, 아이폰 홈 화면용 `assets/images/apple-touch-icon.png` (180×180) |
+| 첫 화면 배경 (밤바다 / 내 영상 / 내 사진 / GIF) | `assets/js/site.js` 의 `SITE.heroVideo`, `SITE.heroImage` (둘 다 비우면 밤바다). GIF 는 `tools/hero_gif.py` (아래 '첫 화면에 GIF 배너 넣기') |
 | 첫 화면 바다 켜기/끄기 | `assets/js/site.js` 의 `SITE.sea` (페이지 하나만 끄려면 `<body data-no-horizon>`) |
 | 부드러운 스크롤 켜기/끄기, 미끄러지는 정도 | `assets/js/site.js` 의 `SITE.smoothScroll`, `smoothScroll()` 안 `lerp` |
 | 시네마 색·글꼴 | `assets/css/style.css` 의 '10. 시네마 스타일' 토큰 |
@@ -185,6 +187,52 @@ node tools/build.mjs
 - 제목 글꼴은 Instrument Serif(SIL OFL, `assets/fonts/instrument-serif/`), 한글은 Pretendard 입니다.
 - 오른쪽 위 **Menu** 를 누르면 화면 가득 큰 메뉴가 열립니다. 밝기 전환, RSS, GitHub 도 여기 있습니다. Esc 로 닫고, 열려 있는 동안 뒤 화면에는 초점이 가지 않습니다.
 - 시네마는 처음에 늘 어두운 화면으로 열리고, 메뉴에서 밝게 바꾸면 이 브라우저에 기억됩니다 (첫 화면 장면은 밝게 해도 어둡게 둡니다).
+
+### 첫 화면에 GIF 배너 넣기
+
+GIF 는 무겁고 멈출 수 없어서, 같은 움직임의 mp4 영상으로 바꿔 넣습니다(보통 GIF 의 1/5~1/20 크기).
+
+```bash
+python3 tools/hero_gif.py 배너.gif            # 보통 GIF
+python3 tools/hero_gif.py 배너.gif --pixel    # 도트 그림: 정수 배로만 키워 또렷하게
+python3 tools/hero_gif.py 배너.gif --raw      # 배경을 어둡게 누르지 않고 원래 색 그대로
+```
+
+- `assets/video/hero.mp4`(영상)와 `assets/images/hero-poster.webp`(첫 장면)를 만들고, `site.js` 의 `SITE.heroVideo`, `heroImage`, `heroPixel`, `heroDim` 을 알아서 채웁니다.
+- 프레임마다 다른 GIF 시간 간격을 그대로 지키고, 투명한 곳은 사이트 바탕색으로 채웁니다.
+- 오른쪽 아래 버튼으로 멈출 수 있고, 화면 밖이면 멈춥니다. '동작 줄이기'를 켠 사람에게는 첫 장면만 보입니다.
+- 화면 크기에 맞춰 꽉 채우므로(가장자리가 조금 잘릴 수 있음) 가운데에 중요한 것을 두세요. 가운데에는 큰 제목이 얹힙니다.
+- 밤바다로 되돌리려면 `heroVideo`, `heroImage` 를 비웁니다. ffmpeg 가 필요합니다(맥: `brew install ffmpeg`).
+
+### 로고와 퍼스나콘
+
+로고는 Claude Design 프로젝트 'SSASSU · Logo Revision'(번개 꼬리와 방사능 마크가 있는 쥐)의 좌표를 그대로 옮겨 SVG 로 다시 그린 것입니다.
+워드마크 글자(Inter Italic 600)도 도형으로 바꿔서 글꼴 없이 어디서나 똑같이 보입니다. 파일은 `assets/images/brand/` 에 있습니다.
+
+| 파일 | 쓰는 곳 |
+|---|---|
+| `ssassu-mark-light.svg` / `-dark.svg` | 쥐만 (투명 배경). 머리말 로고 |
+| `ssassu-personacon-light.svg` / `-dark.svg` | W3 퍼스나콘 (정사각형, 쥐 + SSASSU). 소개 페이지 맨 위 |
+| `assets/images/favicon.svg` | 브라우저 탭: 쥐가 왼쪽에서 고개를 내민 장면 |
+| `assets/images/apple-touch-icon.png` | 아이폰 홈 화면 (퍼스나콘 어두운 판, 180×180) |
+
+`-light` 는 밝은 바탕용(검은 쥐), `-dark` 는 어두운 바탕용(흰 쥐)입니다. 사이트가 바탕에 맞춰 알아서 바꿔 끼웁니다.
+첫 화면 위 머리말과 전체 메뉴는 늘 어두운 쪽입니다. 쥐 그림은 몸통이 그림 높이 가운데 오도록 위에 여백을 두었습니다(글자 옆에 놓으면 몸통이 글줄 가운데 오게).
+
+바꾸려면 `assets/js/site.js` 맨 위 `SITE` 의 경로를 고칩니다. 비우면 S 마크만 나옵니다.
+
+```js
+logo: "assets/images/brand/ssassu-mark-light.svg",     // 머리말 로고 (밝은 바탕용)
+logoDark: "assets/images/brand/ssassu-mark-dark.svg",  // 어두운 바탕용 (없으면 비움)
+logoColor: true,   // 짝 없이 한 장만 쓸 때 false 면 한 가지 색 로고로 보고 글자색으로 칠함
+logoText: false,   // 로고 그림 안에 이름 글자가 있으면 true (옆의 이름 글자를 숨김)
+profile: "...", profileDark: "...",   // 퍼스나콘: 소개 페이지 맨 위
+avatar: "", avatarDark: "",           // 이름 옆 작은 그림 (꼬리말, 글 끝 서명). 지금은 비워 둠
+avatarPixel: false, // 도트로 찍은 작은 그림이면 true (정수 배로만 키워 또렷하게)
+```
+
+- 크기는 `assets/css/style.css` '11. 로고·퍼스나콘' 에서 바꿉니다: 머리말 `--logo-h`, 꼬리말 `.persona--footer`, 서명 `.persona--sign`, 소개 `.persona--large` 의 `--persona-h`.
+- 파일 이름이 틀리거나 파일이 없으면 그 그림만 빠집니다. 짝이 남으면 짝을 쓰고, 로고가 다 빠지면 S 마크로 돌아갑니다.
 
 ### 메뉴 뒤 바다 (다른 스타일)
 

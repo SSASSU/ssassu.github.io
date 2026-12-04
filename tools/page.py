@@ -51,8 +51,29 @@ def local_image(logical):
     return image_root() / logical[len(prefix):] if logical.startswith(prefix) else ROOT / logical
 
 
+def site_url():
+    """사이트 주소 (CNAME 의 도메인, 없으면 github.io). 링크 공유 미리보기에 쓴다."""
+    cname = ROOT / "CNAME"
+    host = cname.read_text(encoding="utf-8").strip() if cname.exists() else "ssassu.github.io"
+    return "https://" + re.sub(r"^https?://", "", host).rstrip("/") + "/"
+
+
+def share_meta(title, desc, kind="article"):
+    """링크 공유 미리보기 (카카오톡·슬랙·X 등): 제목·설명과 로고 배지 그림."""
+    rows = [
+        ('property="og:type"', kind), ('property="og:site_name"', SITE),
+        ('property="og:title"', title), ('property="og:description"', desc),
+        ('property="og:image"', site_url() + "assets/images/og.png"),
+        ('property="og:image:width"', "1200"), ('property="og:image:height"', "630"),
+        ('property="og:image:alt"', "SSASSU 로고: 번개 꼬리 쥐가 든 육각 배지"),
+        ('name="twitter:card"', "summary_large_image"),
+    ]
+    return "".join(f'\n  <meta {k} content="{escape(v)}" />' for k, v in rows)
+
+
 def head(title, desc, root="../", extra=""):
     full = SITE if title == SITE else f"{title} · {SITE}"
+    extra = share_meta(full, desc) + extra
     return f'''<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -63,6 +84,7 @@ def head(title, desc, root="../", extra=""):
   <title>{escape(full)}</title>
   <meta name="description" content="{escape(desc)}" />{extra}
   <link rel="icon" href="{root}assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="{root}assets/images/apple-touch-icon.png" />
   <link rel="stylesheet" href="{root}assets/fonts/fonts.css" />
   <link rel="stylesheet" href="{root}assets/css/style.css" />
   <script src="{root}assets/js/theme-init.js"></script>
