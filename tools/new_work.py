@@ -79,9 +79,13 @@ def main():
 
     if finals:
         parts.append("        <h2>완성</h2>")
-        grid = "\n".join(photo(f"final-{i}", f"{title} 완성 {i}", layout="grid").replace("\n", "\n  ")
-                         for i in range(1, len(finals) + 1))
-        parts.append(f'        <div class="photo-grid">\n  {grid}\n        </div>')
+        if len(finals) == 1:
+            # 한 장이면 나란히 놓을 필요 없이 액자 하나로
+            parts.append(photo("final-1", f"{title} 완성"))
+        else:
+            grid = "\n".join(photo(f"final-{i}", f"{title} 완성 {i}", layout="grid").replace("\n", "\n  ")
+                             for i in range(1, len(finals) + 1))
+            parts.append(f'        <div class="photo-grid">\n  {grid}\n        </div>')
 
     write(out, post_page("works", title, w["summary"], "\n\n".join(parts)))
     write(index, js)

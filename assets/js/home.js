@@ -164,13 +164,15 @@
       .map(([t, n]) => {
         const active = t === state.tag;
         const href = stateUrl({ ...state, tag: active ? "" : t });
-        return `<li><a href="${esc(href)}" data-tag="${esc(t)}"${active ? ' aria-pressed="true"' : ""}>#${esc(t)}<span>${n}</span></a></li>`;
+        return `<li><a href="${esc(href)}" data-tag="${esc(t)}"${active ? ' aria-current="true"' : ""}>#${esc(t)}<span>${n}</span></a></li>`;
       })
       .join("");
   }
 
   function renderHeading() {
     const cfg = window.Site.config;
+    const band = document.querySelector("[data-horizon]");
+    if (band) band.classList.toggle("is-room", state.room !== "all");
     if (state.room === "all") {
       el.eyebrow.textContent = cfg.eyebrow;
       el.title.textContent = cfg.headline;
@@ -222,7 +224,7 @@
   }
 
   function syncNav() {
-    document.querySelectorAll(".site-nav a").forEach((a) => {
+    document.querySelectorAll(".site-nav a, .menu-nav a").forEach((a) => {
       if (!isHome(a.href)) return;
       const r = new URL(a.href).searchParams.get("room") || "all";
       if (r === state.room) a.setAttribute("aria-current", "page");
@@ -240,7 +242,7 @@
       return;
     }
 
-    const a = e.target.closest("a[data-room], a[data-tag], .site-nav a");
+    const a = e.target.closest("a[data-room], a[data-tag], .site-nav a, .menu-nav a");
     if (!a || !isHome(a.href)) return;
     e.preventDefault();
     if (a.dataset.tag !== undefined) {
@@ -249,7 +251,13 @@
     }
     const room = new URL(a.href).searchParams.get("room") || "all";
     go({ room, tag: "", q: "" });
-    window.scrollTo({ top: 0 });
+    if (a.dataset.room === undefined) {
+      window.scrollTo({ top: 0 }); // 머리말·메뉴에서 고르면 첫 화면부터
+    } else {
+      // 분류 탭을 누르면 탭과 목록이 보이는 자리에 그대로
+      const exhibit = document.querySelector(".exhibit");
+      if (exhibit && exhibit.getBoundingClientRect().top < 0) exhibit.scrollIntoView({ block: "start" });
+    }
   });
 
   // 입력하는 대로 걸러낸다 (주소는 replace 로 조용히 갱신)

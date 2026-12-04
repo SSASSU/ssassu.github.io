@@ -1,13 +1,14 @@
 // <head> 에서 화면을 그리기 전에 실행: 전시실 스타일과 밝기를 먼저 정해 깜빡임을 막는다.
 (function () {
   // ── 사이트 스타일 ─────────────────────────────────────
-  //   "salon"    Warm Salon  — 따뜻한 벽, 원목 액자, 세리프 (기본)
+  //   "cinema"   Cinema      — 어두운 영화 톤, 화면 가득 밤바다, 큰 세리프 제목 (기본)
+  //   "salon"    Warm Salon  — 따뜻한 벽, 원목 액자, 세리프
   //   "cube"     White Cube  — 현대미술관의 흰 벽, 얇은 검은 액자
   //   "luminous" Luminous    — 큰 글자, 높은 대비, Luminous Blue
-  var STYLE = "salon";
-  var STYLES = ["salon", "cube", "luminous"];
+  var STYLE = "cinema";
+  var STYLES = ["cinema", "salon", "cube", "luminous"];
 
-  // 미리보기: 주소에 ?style=cube 를 붙이면 이 브라우저에서만 바뀐다 (?style=reset 으로 원래대로)
+  // 미리보기: 주소에 ?style=salon 을 붙이면 이 브라우저에서만 바뀐다 (?style=reset 으로 원래대로)
   try {
     var asked = new URLSearchParams(location.search).get("style");
     if (asked === "reset") localStorage.removeItem("style-preview");
@@ -18,9 +19,16 @@
 
   var root = document.documentElement;
   root.setAttribute("data-style", STYLE);
+
+  // 밝기: 시네마는 처음엔 늘 어둡게, 다른 스타일은 기기 설정을 따른다. 고른 값은 스타일마다 따로 기억한다.
+  var key = STYLE === "cinema" ? "theme-cinema" : "theme";
+  root.setAttribute("data-theme-key", key);
+  var saved = null;
+  try { saved = localStorage.getItem(key); } catch (e) {}
   root.setAttribute(
     "data-theme",
-    localStorage.getItem("theme") ||
-      (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+    saved ||
+      (STYLE === "cinema" ? "dark"
+        : window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
   );
 })();

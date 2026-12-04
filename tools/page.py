@@ -104,7 +104,25 @@ def post_page(type_, title, desc, body, root="../", extra=""):
   </main>
 ''' + foot(root, (*DATA_SCRIPTS, "site", "post"))
     # 목차·레이아웃이 없는 글 종류에서 남는 빈 줄(공백만 있는 줄)을 지운다
-    return "\n".join(line.rstrip() for line in html.split("\n"))
+    return "\n".join(line if keep else line.rstrip() for line, keep in _lines(html))
+
+
+def _lines(html):
+    """(줄, <pre> 안인지) 를 차례로 돌려준다. <pre> 안의 줄은 공백까지 그대로 둬야 코드가 안 깨진다."""
+    inside = False
+    for line in html.split("\n"):
+        yield line, inside
+        low = line.lower()
+        opened, closed = low.rfind("<pre"), low.rfind("</pre>")
+        if opened > closed:
+            inside = True
+        elif closed > opened:
+            inside = False
+
+
+def indent(body, prefix="        "):
+    """본문 HTML 을 들여 쓴다. <pre> 안의 줄은 건드리지 않는다."""
+    return "\n".join(line if keep else (prefix + line if line.strip() else "") for line, keep in _lines(body))
 
 
 SIZES = {
