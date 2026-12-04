@@ -20,6 +20,8 @@ const GALLERY_CONFIG = {
 };
 
 const GALLERY_DATA = [
+  { filename: "dsc09186.webp", full: "dsc09186-full.webp", title: "", place: "남한산성", date: "2022-09-23", story: "",
+    camera: "SONY ILCE-7M3 · FE 135mm F1.8 GM · 135mm · f/7.1 · 1.3s · ISO 125" },
   { filename: "dsc00977-1.webp", full: "dsc00977-1-full.webp", title: "", place: "", date: "2019-08-24", story: "",
     camera: "SONY ILCE-7M3 · FE 135mm F1.8 GM · 135mm · f/1.8 · 1/20s · ISO 800" },
   { filename: "dsc02494-1.webp", full: "dsc02494-1-full.webp", title: "", place: "", date: "2020-05-03", story: "",
