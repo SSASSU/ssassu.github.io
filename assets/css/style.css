@@ -1901,6 +1901,24 @@ html.is-locked {
   overflow: hidden;
 }
 
+/* 부드러운 스크롤(Lenis): 라이브러리 권장 설정 */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
 .lightbox-figure {
   display: grid;
   place-items: center;

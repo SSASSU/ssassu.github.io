@@ -11,6 +11,7 @@
     tagline: "손으로 만든 것과 사진으로 담은 순간을 남깁니다.",
     github: "https://github.com/SSASSU",
     sea: true, // 메뉴 뒤 움직이는 바다 (false 면 끔, 페이지 하나만 끄려면 <body data-no-horizon>)
+    smoothScroll: true, // 마우스 휠 스크롤을 미끄러지듯 부드럽게 (Lenis, false 면 끔)
   };
 
   // 이 스크립트(assets/js/site.js)의 위치로 사이트 루트를 계산한다.
@@ -248,6 +249,37 @@
     }
   }
 
+  // ── 부드러운 스크롤 (Lenis) ───────────────────────────
+  //   마우스 휠로 내릴 때 뚝뚝 끊기지 않고 미끄러지듯 움직인다. 2027 트렌드 자료에서 수상작 홈페이지의 66% 가 쓰는 방식.
+  //   · 휴대폰·태블릿(손가락 스크롤)은 원래 스크롤 그대로라 아예 불러오지 않는다.
+  //   · 기기에서 '동작 줄이기'를 켰으면 쓰지 않는다.
+  //   · 코드 블록·표처럼 안에서 스크롤되는 곳과 사진 크게 보기 안에서는 원래 스크롤.
+  //   · 목차·본문 건너뛰기 같은 페이지 안 링크는 브라우저 기본 동작(부드럽게 이동 + 초점 이동)을 그대로 쓴다.
+  //   라이브러리는 assets/js/vendor/lenis.min.js (외부 서버에서 불러오지 않음).
+  let lenis = null;
+
+  function smoothScroll() {
+    if (!SITE.smoothScroll || lenis) return;
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const script = document.createElement("script");
+    script.src = url("assets/js/vendor/lenis.min.js");
+    script.onload = () => {
+      if (typeof window.Lenis !== "function") return;
+      lenis = new window.Lenis({
+        lerp: 0.1,               // 클수록 빨리 멈춘다 (0.05 아주 미끄러움 ~ 0.2 거의 그대로)
+        wheelMultiplier: 1,
+        smoothWheel: true,
+        allowNestedScroll: true, // 안쪽 스크롤 영역은 그 영역이 먼저 스크롤
+        anchors: false,
+        autoRaf: true,
+        stopInertiaOnNavigate: true,
+      });
+      if (isOpen()) lenis.stop();
+    };
+    document.head.appendChild(script);
+  }
+
   function renderFooter() {
     const footer = document.querySelector("[data-site-footer]");
     if (!footer) return;
@@ -295,6 +327,7 @@
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-label", "사진 크게 보기");
+    box.setAttribute("data-lenis-prevent", ""); // 확대한 사진은 원래 스크롤로 둘러본다
     box.hidden = true;
     box.innerHTML = `
       <figure class="lightbox-figure"><div class="lightbox-stage"><img alt="" /></div><figcaption></figcaption></figure>
@@ -417,6 +450,7 @@
     box.hidden = false;
     show(i);
     document.documentElement.classList.add("is-locked");
+    if (lenis) lenis.stop();
     box.querySelector(".lightbox-close").focus();
   }
 
@@ -427,7 +461,8 @@
     box.classList.remove("is-loading");
     box.hidden = true;
     document.documentElement.classList.remove("is-locked");
-    if (opener) opener.focus();
+    if (lenis) lenis.start();
+    if (opener) opener.focus({ preventScroll: true });
   }
 
   function isOpen() {
@@ -494,5 +529,6 @@
     renderHorizon();
     renderFooter();
     prepareFigures();
+    smoothScroll();
   });
 })();
