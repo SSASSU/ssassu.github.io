@@ -2964,9 +2964,29 @@ html.is-menu-open[data-style="cinema"] .site-cta {
    ───────────────────────────────────────────────────────────────
    · 로고: 머리말 마크 자리. 한 가지 색 로고는 그림 모양대로 글자색을 칠해서
      어두운 첫 화면에서는 크림색, 밝은 테마에서는 먹색이 된다 (logoColor: true 면 원래 색).
-   · 퍼스나콘: 이름 옆에 작게(꼬리말, 글 끝 서명), 소개 페이지에 크게.
+   · 퍼스나콘: 이름 옆에 작게(꼬리말, 글 끝 서명), 소개 페이지에는 큰 그림(SITE.profile).
      도트 그림은 또렷하게 (image-rendering: pixelated), 크기는 site.js 가 정수 배로 맞춘다.
+   · ○○Dark 그림이 있으면 밝은 바탕용·어두운 바탕용을 바탕에 맞춰 바꿔 끼운다 (.brand-pair).
    ═══════════════════════════════════════════════════════════════ */
+
+/* 밝은 바탕용·어두운 바탕용 한 쌍: 바탕에 맞는 쪽만 보인다.
+   첫 화면 위 머리말과 전체 메뉴는 늘 어두운 바탕이라 어두운 쪽. */
+.brand-pair {
+  display: contents;
+}
+
+.brand-pair > .is-for-dark,
+[data-theme="dark"] .brand-pair > .is-for-light,
+.site-header.is-over-hero .brand-pair > .is-for-light,
+html.is-menu-open .site-header .brand-pair > .is-for-light {
+  display: none;
+}
+
+[data-theme="dark"] .brand-pair > .is-for-dark,
+.site-header.is-over-hero .brand-pair > .is-for-dark,
+html.is-menu-open .site-header .brand-pair > .is-for-dark {
+  display: block;
+}
 
 .site-title.has-logo {
   display: inline-flex;
@@ -2977,7 +2997,7 @@ html.is-menu-open[data-style="cinema"] .site-cta {
 .site-logo {
   display: block;
   flex: none;
-  height: var(--logo-h, 28px);
+  height: var(--logo-h, 40px);
   opacity: 0;
   transition: opacity 0.4s var(--ease);
 }
@@ -2990,7 +3010,7 @@ html.is-menu-open[data-style="cinema"] .site-cta {
   display: block;
   height: 100%;
   width: auto;
-  max-width: 168px;
+  max-width: 180px;
   object-fit: contain;
 }
 
@@ -3006,7 +3026,7 @@ html.is-menu-open[data-style="cinema"] .site-cta {
 
 /* 가로로 긴 글자 로고: 로고가 이름을 대신한다 (이름 글자는 화면 읽기 프로그램에만) */
 .site-title.is-wordmark {
-  --logo-h: 24px;
+  --logo-h: 26px;
 }
 
 .site-title.is-wordmark .site-name {
@@ -3047,6 +3067,10 @@ html.is-menu-open[data-style="cinema"] .site-cta {
   gap: 8px;
 }
 
+.persona--footer {
+  --persona-h: 28px;
+}
+
 /* 글 끝 서명: 오른쪽 아래에 퍼스나콘과 이름 */
 .post-sign {
   display: flex;
@@ -3064,7 +3088,7 @@ html.is-menu-open[data-style="cinema"] .site-cta {
 }
 
 .persona--sign {
-  --persona-h: 30px;
+  --persona-h: 40px;
 }
 
 .about-persona {
@@ -3073,7 +3097,7 @@ html.is-menu-open[data-style="cinema"] .site-cta {
 }
 
 .persona--large {
-  --persona-h: 112px;
+  --persona-h: 184px;
 }
 
 [data-style="cinema"] .post-sign span {

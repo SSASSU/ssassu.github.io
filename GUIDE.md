@@ -132,7 +132,7 @@ node tools/build.mjs
 | 디자인 스타일 | `assets/js/theme-init.js` 의 `STYLE` |
 | 사진 저장 위치 (저장소 / Cloudflare R2) | `assets/js/gallery.js` 의 `GALLERY_CONFIG` |
 | 색, 여백, 글꼴 | `assets/css/style.css` 맨 위 디자인 토큰 |
-| 로고, 퍼스나콘 | 파일은 `assets/images/brand/`, 경로는 `assets/js/site.js` 의 `SITE.logo`, `SITE.avatar` (아래 '로고와 퍼스나콘') |
+| 로고, 퍼스나콘 | 파일은 `assets/images/brand/`, 경로는 `assets/js/site.js` 의 `SITE.logo`, `SITE.avatar`, `SITE.profile` (아래 '로고와 퍼스나콘') |
 | 브라우저 탭 아이콘 | `assets/images/favicon.svg`, 아이폰 홈 화면용 `assets/images/apple-touch-icon.png` (180×180) |
 | 첫 화면 배경 (밤바다 / 내 영상 / 내 사진) | `assets/js/site.js` 의 `SITE.heroVideo`, `SITE.heroImage` (둘 다 비우면 밤바다) |
 | 첫 화면 바다 켜기/끄기 | `assets/js/site.js` 의 `SITE.sea` (페이지 하나만 끄려면 `<body data-no-horizon>`) |
@@ -190,23 +190,33 @@ node tools/build.mjs
 
 ### 로고와 퍼스나콘
 
-파일을 `assets/images/brand/` 에 넣고 `assets/js/site.js` 맨 위 `SITE` 에 경로를 적으면 바로 나옵니다. 비워 두면 지금처럼 S 마크만 나옵니다.
+로고는 Claude Design 프로젝트 'SSASSU · Logo Revision'(번개 꼬리와 방사능 마크가 있는 쥐)의 좌표를 그대로 옮겨 SVG 로 다시 그린 것입니다.
+워드마크 글자(Inter Italic 600)도 도형으로 바꿔서 글꼴 없이 어디서나 똑같이 보입니다. 파일은 `assets/images/brand/` 에 있습니다.
+
+| 파일 | 쓰는 곳 |
+|---|---|
+| `ssassu-mark-light.svg` / `-dark.svg` | 쥐만 (투명 배경). 머리말 로고, 꼬리말 이름 옆, 글 끝 서명 |
+| `ssassu-personacon-light.svg` / `-dark.svg` | W3 퍼스나콘 (정사각형, 쥐 + SSASSU). 소개 페이지 맨 위 |
+| `assets/images/favicon.svg` | 브라우저 탭: 쥐가 왼쪽에서 고개를 내민 장면 |
+| `assets/images/apple-touch-icon.png` | 아이폰 홈 화면 (퍼스나콘 어두운 판, 180×180) |
+
+`-light` 는 밝은 바탕용(검은 쥐), `-dark` 는 어두운 바탕용(흰 쥐)입니다. 사이트가 바탕에 맞춰 알아서 바꿔 끼웁니다.
+첫 화면 위 머리말과 전체 메뉴는 늘 어두운 쪽입니다. 쥐 그림은 몸통이 그림 높이 가운데 오도록 위에 여백을 두었습니다(글자 옆에 놓으면 몸통이 글줄 가운데 오게).
+
+바꾸려면 `assets/js/site.js` 맨 위 `SITE` 의 경로를 고칩니다. 비우면 S 마크만 나옵니다.
 
 ```js
-logo: "assets/images/brand/logo.svg",
-logoColor: false,
-avatar: "assets/images/brand/avatar.png",
-avatarPixel: true,
+logo: "assets/images/brand/ssassu-mark-light.svg",     // 머리말 로고 (밝은 바탕용)
+logoDark: "assets/images/brand/ssassu-mark-dark.svg",  // 어두운 바탕용 (없으면 비움)
+logoColor: true,   // 짝 없이 한 장만 쓸 때 false 면 한 가지 색 로고로 보고 글자색으로 칠함
+logoText: false,   // 로고 그림 안에 이름 글자가 있으면 true (옆의 이름 글자를 숨김)
+avatar: "...", avatarDark: "...",     // 퍼스나콘: 꼬리말 이름 옆, 글 끝 서명
+profile: "...", profileDark: "...",   // 소개 페이지 맨 위 큰 그림 (비우면 avatar)
+avatarPixel: false, // 도트로 찍은 작은 그림이면 true (정수 배로만 키워 또렷하게)
 ```
 
-- **로고** (`logo`): 머리말 왼쪽 S 마크 자리에 들어갑니다. SVG(투명 배경)가 가장 깔끔하고, PNG 도 됩니다.
-  - `logoColor: false`(기본)면 한 가지 색 로고로 보고 그림 모양대로 글자색을 칠합니다. 어두운 첫 화면에서는 크림색, 밝은 테마에서는 먹색이 되어 어디서나 보입니다. 로고 원래 색을 그대로 쓰려면 `true`.
-  - 가로로 긴 글자 로고(가로가 세로의 2.2배 이상)면 로고가 이름을 대신하고 옆의 `SSASSU` 글자는 숨깁니다(화면 읽기 프로그램에는 남습니다).
-- **퍼스나콘** (`avatar`): 이름 옆에 작게 나옵니다. 모든 페이지 꼬리말의 `© SSASSU` 옆, 글 끝 오른쪽 아래 서명, 그리고 소개 페이지 맨 위에 크게.
-  - 도트로 찍은 작은 그림이면 `avatarPixel: true`(기본). 1배, 2배처럼 정수 배로만 키워서 칸이 고르고 또렷합니다. 사진이나 매끈한 그림이면 `false`.
-  - 투명 배경 PNG 를 권합니다. 어두운 화면이 기본이라 검은 테두리만 있는 그림은 잘 안 보일 수 있습니다.
-- 파일 이름이 틀리거나 파일이 없으면 로고는 S 마크로 돌아가고, 퍼스나콘은 그냥 나오지 않습니다.
-- 브라우저 탭 아이콘은 머리말과 같은 S 마크입니다(브라우저가 어두우면 색이 뒤집힙니다). 로고로 바꾸려면 `assets/images/favicon.svg` 를 로고 SVG 로 바꾸고, 아이폰 홈 화면용 `apple-touch-icon.png`(180×180, 투명 없이)도 함께 바꿉니다.
+- 크기는 `assets/css/style.css` '11. 로고·퍼스나콘' 에서 바꿉니다: 머리말 `--logo-h`, 꼬리말 `.persona--footer`, 서명 `.persona--sign`, 소개 `.persona--large` 의 `--persona-h`.
+- 파일 이름이 틀리거나 파일이 없으면 그 그림만 빠집니다. 짝이 남으면 짝을 쓰고, 로고가 다 빠지면 S 마크로 돌아갑니다.
 
 ### 메뉴 뒤 바다 (다른 스타일)
 
