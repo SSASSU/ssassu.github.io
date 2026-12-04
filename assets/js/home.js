@@ -219,13 +219,14 @@
     syncNav();
   }
 
-  // 첫 작품을 두 칸으로 크게 걸지 정한다. 마지막 줄에 빈칸이 남으면 크게 걸지 않는다
-  //   (세 칸 줄에 세 점이면: 큰 첫 작품 + 한 점, 그 아래 한 점만 덩그러니 → 세 점을 한 줄에)
+  // 첫 작품을 두 칸으로 크게 걸지 정한다. 마지막 줄 빈칸이 더 적게 남는 쪽으로
+  //   (세 칸에 세 점: 크게 걸면 아래 한 점만 덩그러니 → 한 줄에 셋. 일곱 점: 크게 걸면 3·3·2, 아니면 3·3·1)
   function fitFeatured() {
     const items = el.wall.querySelectorAll(":scope > .work");
     if (items.length < 3) return;
     const cols = getComputedStyle(el.wall).gridTemplateColumns.split(" ").filter(Boolean).length;
-    items[0].classList.toggle("work--featured", cols < 2 || (items.length + 1) % cols === 0 || items.length > cols * 3);
+    const gaps = (n) => (cols - (n % cols)) % cols; // 마지막 줄에 남는 빈칸 수
+    items[0].classList.toggle("work--featured", cols < 2 || gaps(items.length + 1) <= gaps(items.length));
   }
   let fitQueued = false;
   addEventListener("resize", () => {
