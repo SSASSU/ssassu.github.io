@@ -134,7 +134,7 @@ node tools/build.mjs
 | 색, 여백, 글꼴 | `assets/css/style.css` 맨 위 디자인 토큰 |
 | 로고, 퍼스나콘 | 파일은 `assets/images/brand/`, 경로는 `assets/js/site.js` 의 `SITE.logo`, `SITE.avatar`, `SITE.profile` (아래 '로고와 퍼스나콘') |
 | 브라우저 탭 아이콘 | `assets/images/favicon.svg`, 아이폰 홈 화면용 `assets/images/apple-touch-icon.png` (180×180) |
-| 첫 화면 배경 (밤바다 / 내 영상 / 내 사진) | `assets/js/site.js` 의 `SITE.heroVideo`, `SITE.heroImage` (둘 다 비우면 밤바다) |
+| 첫 화면 배경 (밤바다 / 내 영상 / 내 사진 / GIF) | `assets/js/site.js` 의 `SITE.heroVideo`, `SITE.heroImage` (둘 다 비우면 밤바다). GIF 는 `tools/hero_gif.py` (아래 '첫 화면에 GIF 배너 넣기') |
 | 첫 화면 바다 켜기/끄기 | `assets/js/site.js` 의 `SITE.sea` (페이지 하나만 끄려면 `<body data-no-horizon>`) |
 | 부드러운 스크롤 켜기/끄기, 미끄러지는 정도 | `assets/js/site.js` 의 `SITE.smoothScroll`, `smoothScroll()` 안 `lerp` |
 | 시네마 색·글꼴 | `assets/css/style.css` 의 '10. 시네마 스타일' 토큰 |
@@ -187,6 +187,22 @@ node tools/build.mjs
 - 제목 글꼴은 Instrument Serif(SIL OFL, `assets/fonts/instrument-serif/`), 한글은 Pretendard 입니다.
 - 오른쪽 위 **Menu** 를 누르면 화면 가득 큰 메뉴가 열립니다. 밝기 전환, RSS, GitHub 도 여기 있습니다. Esc 로 닫고, 열려 있는 동안 뒤 화면에는 초점이 가지 않습니다.
 - 시네마는 처음에 늘 어두운 화면으로 열리고, 메뉴에서 밝게 바꾸면 이 브라우저에 기억됩니다 (첫 화면 장면은 밝게 해도 어둡게 둡니다).
+
+### 첫 화면에 GIF 배너 넣기
+
+GIF 는 무겁고 멈출 수 없어서, 같은 움직임의 mp4 영상으로 바꿔 넣습니다(보통 GIF 의 1/5~1/20 크기).
+
+```bash
+python3 tools/hero_gif.py 배너.gif            # 보통 GIF
+python3 tools/hero_gif.py 배너.gif --pixel    # 도트 그림: 정수 배로만 키워 또렷하게
+python3 tools/hero_gif.py 배너.gif --raw      # 배경을 어둡게 누르지 않고 원래 색 그대로
+```
+
+- `assets/video/hero.mp4`(영상)와 `assets/images/hero-poster.webp`(첫 장면)를 만들고, `site.js` 의 `SITE.heroVideo`, `heroImage`, `heroPixel`, `heroDim` 을 알아서 채웁니다.
+- 프레임마다 다른 GIF 시간 간격을 그대로 지키고, 투명한 곳은 사이트 바탕색으로 채웁니다.
+- 오른쪽 아래 버튼으로 멈출 수 있고, 화면 밖이면 멈춥니다. '동작 줄이기'를 켠 사람에게는 첫 장면만 보입니다.
+- 화면 크기에 맞춰 꽉 채우므로(가장자리가 조금 잘릴 수 있음) 가운데에 중요한 것을 두세요. 가운데에는 큰 제목이 얹힙니다.
+- 밤바다로 되돌리려면 `heroVideo`, `heroImage` 를 비웁니다. ffmpeg 가 필요합니다(맥: `brew install ffmpeg`).
 
 ### 로고와 퍼스나콘
 

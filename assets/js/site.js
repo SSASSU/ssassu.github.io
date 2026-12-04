@@ -25,6 +25,9 @@
     // 시네마 스타일 첫 화면 배경. 둘 다 비워 두면 밤바다를 화면에서 바로 그린다 (영상 파일 없이).
     heroVideo: "", // 예: "assets/video/hero.mp4" — 소리 없는 짧은 반복 영상 (저장소 안 파일만, 10MB 이하 권장)
     heroImage: "", // 예: "assets/images/gallery/sea.webp" — 영상 대신 사진 한 장 (영상을 쓰면 첫 장면으로 쓰임)
+    //   GIF 배너는 tools/hero_gif.py 로 영상으로 바꿔 넣는다 (위 두 줄과 아래 두 줄을 알아서 채움)
+    heroPixel: false, // 도트 그림이면 true: 키워도 번지지 않고 또렷하게
+    heroDim: true, // true: 제목이 잘 읽히게 배경을 어둡게 누른다. false: 원래 색 그대로 (위·아래 그늘만)
     smoothScroll: true, // 마우스 휠 스크롤을 미끄러지듯 부드럽게 (Lenis, false 면 끔)
   };
 
@@ -352,19 +355,21 @@
       const idle = paused || !visible || document.hidden;
       stage.classList.toggle("is-idle", idle); // 필름 입자도 함께 멈춘다
       if (!ctl) return;
-      if (idle) ctl.pause();
+      if (idle || still) ctl.pause(); // '동작 줄이기'면 움직이지 않는다
       else ctl.play();
     };
 
-    if (SITE.heroVideo) {
+    const look = `${SITE.heroPixel ? " cine-media--pixel" : ""}${SITE.heroDim === false ? " cine-media--raw" : ""}`;
+    // '동작 줄이기'면 영상 대신 첫 장면(heroImage)을 멈춘 그림으로
+    if (SITE.heroVideo && !(still && SITE.heroImage)) {
       const v = document.createElement("video");
-      v.className = "cine-media";
+      v.className = "cine-media" + look;
       v.muted = true;
       v.loop = true;
       v.playsInline = true;
       v.setAttribute("muted", "");
       v.setAttribute("playsinline", "");
-      v.preload = still ? "metadata" : "auto";
+      v.preload = "auto";
       if (SITE.heroImage) v.poster = image(SITE.heroImage);
       v.src = url(SITE.heroVideo);
       v.addEventListener("loadeddata", () => v.classList.add("is-ready"));
@@ -372,7 +377,7 @@
       ctl = { play: () => v.play().catch(() => {}), pause: () => v.pause() };
     } else if (SITE.heroImage) {
       const img = new Image();
-      img.className = "cine-media cine-media--still";
+      img.className = "cine-media cine-media--still" + look;
       img.alt = "";
       img.decoding = "async";
       img.onload = () => img.classList.add("is-ready");

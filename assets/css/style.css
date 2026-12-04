@@ -2679,6 +2679,16 @@ html.is-menu-open[data-style="cinema"] .site-cta {
   filter: saturate(0.82) brightness(0.62) contrast(1.06);
 }
 
+/* heroDim: false — 원래 색 그대로 (제목 뒤 그늘은 .cine-shade 가 맡는다) */
+.cine-media--raw {
+  filter: none;
+}
+
+/* heroPixel: 도트 그림은 키워도 또렷하게 */
+.cine-media--pixel {
+  image-rendering: pixelated;
+}
+
 /* 사진 한 장을 배경으로 쓸 때: 아주 천천히 다가간다 */
 .cine-media--still {
   animation: cine-zoom 38s ease-in-out infinite alternate;
