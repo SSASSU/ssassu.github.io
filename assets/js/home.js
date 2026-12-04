@@ -114,7 +114,6 @@
     // 작품 번호는 전체 소장품 기준으로 고정 (가장 오래된 글이 No. 01)
     const number = String(ALL.length - ALL.indexOf(p)).padStart(2, "0");
     const featured = index === 0 && list.length > 2 ? " work--featured" : "";
-    const year = parseDate(p.date).getFullYear();
     const tags = (p.tags || []).map((t) => "#" + esc(t)).join(" ");
     // 페이지가 있으면 페이지로, 사진 한 장이면 크게 보기로
     const open = p.href
@@ -129,7 +128,7 @@
           <div class="label">
             <span class="label-no">No. ${number}</span>
             <h2 class="label-title">${esc(p.title)}</h2>
-            <p class="label-meta">${meta}, ${year} <span aria-hidden="true">—</span> <time datetime="${esc(p.date)}">${esc(formatDate(p.date))}</time></p>
+            <p class="label-meta">${meta} <span aria-hidden="true">—</span> <time datetime="${esc(p.date)}">${esc(formatDate(p.date))}</time></p>
             <p class="label-desc">${esc(p.excerpt)}</p>
             ${tags ? `<p class="label-tags">${tags}</p>` : ""}
           </div>
@@ -215,9 +214,25 @@
     el.wall.innerHTML = list.length
       ? list.map((p, i) => card(p, i, list)).join("")
       : `<li class="wall-empty">${state.q || state.tag ? "찾는 작품이 없습니다. 다른 검색어나 태그를 골라 보세요." : "아직 걸린 작품이 없습니다."}</li>`;
+    fitFeatured();
 
     syncNav();
   }
+
+  // 첫 작품을 두 칸으로 크게 걸지 정한다. 마지막 줄에 빈칸이 남으면 크게 걸지 않는다
+  //   (세 칸 줄에 세 점이면: 큰 첫 작품 + 한 점, 그 아래 한 점만 덩그러니 → 세 점을 한 줄에)
+  function fitFeatured() {
+    const items = el.wall.querySelectorAll(":scope > .work");
+    if (items.length < 3) return;
+    const cols = getComputedStyle(el.wall).gridTemplateColumns.split(" ").filter(Boolean).length;
+    items[0].classList.toggle("work--featured", cols < 2 || (items.length + 1) % cols === 0 || items.length > cols * 3);
+  }
+  let fitQueued = false;
+  addEventListener("resize", () => {
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(() => { fitQueued = false; fitFeatured(); });
+  });
 
   // ── 헤더 메뉴 표시 ─────────────────────────────────────
   const HOME_PATHS = [new URL(url("")).pathname, new URL(url("index.html")).pathname];

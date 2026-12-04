@@ -3213,6 +3213,13 @@ html.is-menu-open .site-header .brand-pair > .is-for-dark {
   line-height: 0;
 }
 
+/* site.js 가 그림을 넣기 전에도 그림 높이만큼 자리를 잡아 아래 글이 밀려 내려가지 않게 */
+.about-persona[hidden] {
+  display: block;
+  height: 184px;
+  visibility: hidden;
+}
+
 .persona--large {
   --persona-h: 184px;
 }
