@@ -486,6 +486,12 @@ main {
   bottom: auto;
 }
 
+/* 글·소개 페이지: 바다(모래사장)가 이미 여백이라 위 여백을 줄인다 */
+.horizon + .post,
+.horizon + .page {
+  padding-top: clamp(24px, 4vw, 56px);
+}
+
 /* 바다를 끈 경우 (site.js 의 SITE.sea = false 또는 <body data-no-horizon>) */
 .horizon.is-plain {
   display: block;
@@ -865,7 +871,7 @@ main {
 .rooms sup {
   margin-left: 4px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--ink-soft);
 }
 
@@ -947,7 +953,7 @@ main {
   border-radius: 4px;
   color: var(--ink-soft);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.5;
   pointer-events: none;
 }
@@ -981,7 +987,7 @@ main {
 
 .tags a span {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   opacity: 0.7;
 }
 
@@ -1214,7 +1220,7 @@ main {
 
 .art-diary-month {
   margin-top: 8px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #7c6a56;
@@ -1249,7 +1255,7 @@ main {
 
 .label-no {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   color: var(--ink-soft);
 }
@@ -1313,7 +1319,8 @@ main {
 
 .post-room {
   display: inline-block;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
+  padding-block: 4px; /* 누르는 영역 24px 이상 */
   color: var(--accent);
   font-size: 0.78rem;
   font-weight: 600;
@@ -1522,7 +1529,7 @@ a.post-room:hover {
   left: 22px;
   color: var(--code-soft);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1537,7 +1544,7 @@ a.post-room:hover {
   background: transparent;
   color: var(--code-soft);
   font: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -1575,11 +1582,11 @@ a.post-room:hover {
 }
 
 .callout.tip {
-  --c: #2f8a57;
+  --c: #1d6643;
 }
 
 .callout.warn {
-  --c: #c0621c;
+  --c: #8f4410;
 }
 
 [data-theme="dark"] .callout.tip {
@@ -1655,6 +1662,7 @@ a.post-room:hover {
 
   .pager-home {
     order: 3;
+    justify-self: center;
   }
 
   .pager-link.is-empty {
@@ -1700,7 +1708,7 @@ a.post-room:hover {
 .toc-title {
   margin: 0 0 8px;
   color: var(--ink-soft);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.16em;
 }
@@ -2089,7 +2097,7 @@ html.lenis body {
 
 .work-specs dt {
   color: var(--accent);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.16em;
 }
@@ -2148,7 +2156,7 @@ html.lenis body {
   margin-right: 6px;
   color: var(--accent);
   font-weight: 600;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
 }
 
