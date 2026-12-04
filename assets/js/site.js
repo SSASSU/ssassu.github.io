@@ -10,7 +10,10 @@
     headline: "만들고, 찍고, 기록합니다",
     tagline: "손으로 만든 것과 사진으로 담은 순간을 남깁니다.",
     github: "https://github.com/SSASSU",
-    sea: true, // 메뉴 뒤 움직이는 바다 (false 면 끔, 페이지 하나만 끄려면 <body data-no-horizon>)
+    sea: true, // 첫 화면 뒤 움직이는 바다 (false 면 끔, 페이지 하나만 끄려면 <body data-no-horizon>)
+    // 시네마 스타일 첫 화면 배경. 둘 다 비워 두면 밤바다를 화면에서 바로 그린다 (영상 파일 없이).
+    heroVideo: "", // 예: "assets/video/hero.mp4" — 소리 없는 짧은 반복 영상 (저장소 안 파일만, 10MB 이하 권장)
+    heroImage: "", // 예: "assets/images/gallery/sea.webp" — 영상 대신 사진 한 장 (영상을 쓰면 첫 장면으로 쓰임)
     smoothScroll: true, // 마우스 휠 스크롤을 미끄러지듯 부드럽게 (Lenis, false 면 끔)
   };
 
@@ -110,8 +113,9 @@
   }
 
   function setTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    try { localStorage.setItem("theme", theme); } catch (e) {}
+    const root = document.documentElement;
+    root.setAttribute("data-theme", theme);
+    try { localStorage.setItem(root.getAttribute("data-theme-key") || "theme", theme); } catch (e) {}
     document.querySelectorAll(".theme-toggle").forEach(syncToggle);
   }
 
@@ -139,22 +143,88 @@
       )
       .join("");
 
+    const toggle = '<button class="theme-toggle" type="button"><span class="theme-toggle-dot" aria-hidden="true"></span><span class="theme-toggle-label">Dark</span></button>';
+
+    // 전체 메뉴 (시네마 스타일): 크게, 영어 이름 + 한글 이름 + 작품 수
+    const all = collection();
+    const counted = typeof POSTS !== "undefined";
+    const count = (key) => (counted ? `<sup>${all.filter((p) => key === "all" || p.type === key).length}</sup>` : "");
+    const item = (href, en, ko, on, key) =>
+      `<li><a href="${esc(href)}"${on ? ' aria-current="page"' : ""}><span class="menu-en" lang="en">${esc(en)}${key ? count(key) : ""}</span><span class="menu-ko">${esc(ko)}</span></a></li>`;
+    const menuItems = [
+      item(url("index.html"), "Index", "전체", active === "all" && isHomePage(), "all"),
+      ...Object.entries(rooms()).map(([key, r]) => item(url("index.html?room=" + key), r.en || r.label, r.label, active === key, key)),
+      item(url("about.html"), "About", "소개", active === "about"),
+    ].join("");
+
     header.outerHTML = `
       <header class="site-header">
         <div class="site-header-inner">
-          <a class="site-title" href="${esc(url("index.html"))}">${esc(SITE.title)}</a>
+          <a class="site-title" href="${esc(url("index.html"))}"><span class="site-mark" aria-hidden="true"></span><span class="site-name">${esc(SITE.title)}</span></a>
           <nav class="site-nav" aria-label="주 메뉴">
             ${roomLinks}
             <a href="${esc(url("about.html"))}"${active === "about" ? ' aria-current="page"' : ""}>소개</a>
-            <button class="theme-toggle" type="button"><span class="theme-toggle-dot" aria-hidden="true"></span><span class="theme-toggle-label">Dark</span></button>
+            ${toggle}
           </nav>
+          <div class="site-actions">
+            <a class="site-cta" href="${esc(url("about.html"))}"><span class="site-cta-dot" aria-hidden="true"></span>소개</a>
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu"><span class="menu-toggle-label" lang="en">Menu</span><span class="menu-toggle-icon" aria-hidden="true"></span></button>
+          </div>
         </div>
-      </header>`;
+      </header>
+      <div class="menu-panel" id="site-menu" hidden>
+        <nav class="menu-nav" aria-label="전체 메뉴"><ol class="menu-list">${menuItems}</ol></nav>
+        <div class="menu-foot">
+          ${toggle}
+          <a href="${esc(url("feed.xml"))}">RSS</a>
+          ${SITE.github ? `<a href="${esc(SITE.github)}" rel="noopener">GitHub</a>` : ""}
+        </div>
+      </div>`;
 
     document.querySelectorAll(".theme-toggle").forEach((btn) => {
       syncToggle(btn);
       btn.addEventListener("click", () => setTheme(currentTheme() === "dark" ? "light" : "dark"));
     });
+
+    const menuBtn = document.querySelector(".menu-toggle");
+    const panel = document.getElementById("site-menu");
+    menuBtn.addEventListener("click", () => setMenu(!menuOpen));
+    panel.addEventListener("click", (e) => {
+      if (e.target.closest(".menu-nav a")) setMenu(false); // 첫 화면 안에서 분류만 바뀌어도 메뉴는 닫는다
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && menuOpen) setMenu(false);
+    });
+  }
+
+  function isHomePage() {
+    return /\/(index\.html)?$/.test(location.pathname);
+  }
+
+  // ── 전체 메뉴 열고 닫기 ────────────────────────────────
+  //   열려 있는 동안 뒤의 본문은 누를 수도, 초점이 갈 수도 없다(inert). Esc 로 닫는다.
+  let menuOpen = false;
+  function setMenu(open) {
+    const panel = document.getElementById("site-menu");
+    const btn = document.querySelector(".menu-toggle");
+    if (!panel || !btn || open === menuOpen) return;
+    menuOpen = open;
+    const root = document.documentElement;
+    panel.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+    btn.querySelector(".menu-toggle-label").textContent = open ? "Close" : "Menu";
+    root.classList.toggle("is-menu-open", open);
+    root.classList.toggle("is-locked", open);
+    document.querySelectorAll("main, .site-footer, .skip-link").forEach((el) => (el.inert = open));
+    if (lenis) open ? lenis.stop() : lenis.start();
+    if (open) {
+      requestAnimationFrame(() => panel.classList.add("is-open"));
+      const first = panel.querySelector('.menu-nav a[aria-current="page"]') || panel.querySelector(".menu-nav a");
+      first.focus();
+    } else {
+      panel.classList.remove("is-open");
+      btn.focus({ preventScroll: true });
+    }
   }
 
   // ── 머리말 뒤 바다 ─────────────────────────────────────
@@ -170,6 +240,11 @@
     let band = document.querySelector("[data-horizon]");
     if (!header || !main || !SITE.sea || document.body.hasAttribute("data-no-horizon")) {
       if (band) band.classList.add("is-plain"); // 첫 화면 제목은 바다 없이 원래 자리에
+      return;
+    }
+    if (document.documentElement.getAttribute("data-style") === "cinema") {
+      // 시네마: 첫 화면만 화면 가득 밤바다, 다른 페이지는 바다 없이
+      if (band) renderCine(band, header);
       return;
     }
 
@@ -249,6 +324,107 @@
     }
   }
 
+  // ── 시네마 첫 화면 ─────────────────────────────────────
+  //   화면 가득 어두운 장면 + 필름 입자 + 가운데 큰 제목 (레퍼런스: 영화사 홈페이지)
+  //   배경은 SITE.heroVideo → SITE.heroImage → 밤바다(assets/js/hero-sea.js, WebGL) 순서로 고른다.
+  function renderCine(band, header) {
+    band.classList.add("horizon--cine");
+    const stage = document.createElement("div");
+    stage.className = "cine";
+    stage.setAttribute("aria-hidden", "true");
+    stage.innerHTML = '<div class="cine-shade"></div><div class="cine-grain"></div>';
+    band.prepend(stage);
+
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let ctl = null, paused = false, visible = true;
+    const update = () => {
+      const idle = paused || !visible || document.hidden;
+      stage.classList.toggle("is-idle", idle); // 필름 입자도 함께 멈춘다
+      if (!ctl) return;
+      if (idle) ctl.pause();
+      else ctl.play();
+    };
+
+    if (SITE.heroVideo) {
+      const v = document.createElement("video");
+      v.className = "cine-media";
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.setAttribute("muted", "");
+      v.setAttribute("playsinline", "");
+      v.preload = still ? "metadata" : "auto";
+      if (SITE.heroImage) v.poster = image(SITE.heroImage);
+      v.src = url(SITE.heroVideo);
+      v.addEventListener("loadeddata", () => v.classList.add("is-ready"));
+      stage.prepend(v);
+      ctl = { play: () => v.play().catch(() => {}), pause: () => v.pause() };
+    } else if (SITE.heroImage) {
+      const img = new Image();
+      img.className = "cine-media cine-media--still";
+      img.alt = "";
+      img.decoding = "async";
+      img.onload = () => img.classList.add("is-ready");
+      img.src = image(SITE.heroImage);
+      stage.prepend(img);
+      ctl = { play: () => stage.classList.remove("is-paused"), pause: () => stage.classList.add("is-paused") };
+    } else {
+      const script = document.createElement("script");
+      script.src = url("assets/js/hero-sea.js");
+      script.onload = () => {
+        ctl = window.HeroSea ? window.HeroSea.mount(stage, { still }) : null;
+        update();
+      };
+      document.head.appendChild(script);
+    }
+
+    // 멈춤 버튼 (움직이는 배경일 때만)
+    if (!still) {
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "sea-toggle cine-toggle";
+      const setPaused = (p) => {
+        paused = p;
+        toggle.classList.toggle("is-paused", p);
+        const label = p ? "배경 다시 움직이기" : "배경 멈추기";
+        toggle.setAttribute("aria-label", label);
+        toggle.title = label;
+        update();
+      };
+      let stored = null;
+      try { stored = localStorage.getItem(SEA_PAUSED); } catch (e) {}
+      setPaused(stored === "1");
+      toggle.addEventListener("click", () => {
+        setPaused(!paused);
+        try { localStorage.setItem(SEA_PAUSED, paused ? "1" : "0"); } catch (e) {}
+      });
+      band.append(toggle);
+    }
+
+    // 화면 밖이거나 탭이 숨으면 멈춘다
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }).observe(band);
+    }
+    document.addEventListener("visibilitychange", update);
+
+    // 첫 화면 위에 있는 동안 머리말은 투명하게
+    const root = document.documentElement;
+    const sync = () => {
+      root.style.setProperty("--header-h", header.offsetHeight + "px");
+      header.classList.toggle("is-over-hero", band.getBoundingClientRect().bottom > header.offsetHeight + 1);
+    };
+    let queued = false;
+    const later = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; sync(); });
+    };
+    sync();
+    addEventListener("scroll", later, { passive: true });
+    addEventListener("resize", later);
+    if ("ResizeObserver" in window) new ResizeObserver(later).observe(header);
+  }
+
   // ── 부드러운 스크롤 (Lenis) ───────────────────────────
   //   마우스 휠로 내릴 때 뚝뚝 끊기지 않고 미끄러지듯 움직인다. 2027 트렌드 자료에서 수상작 홈페이지의 66% 가 쓰는 방식.
   //   · 휴대폰·태블릿(손가락 스크롤)은 원래 스크롤 그대로라 아예 불러오지 않는다.
@@ -275,7 +451,7 @@
         autoRaf: true,
         stopInertiaOnNavigate: true,
       });
-      if (isOpen()) lenis.stop();
+      if (isOpen() || menuOpen) lenis.stop();
     };
     document.head.appendChild(script);
   }

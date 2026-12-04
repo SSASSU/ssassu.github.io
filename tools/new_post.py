@@ -17,7 +17,7 @@ import argparse
 import datetime
 from pathlib import Path
 
-from page import ROOT, check_slug, local_image, post_page, with_entry, write
+from page import ROOT, check_slug, indent, local_image, post_page, with_entry, write
 
 EXTRAS = {
     "photo": ("cover", "location", "camera"),
@@ -43,7 +43,7 @@ def main():
         p.error(f"표지 사진이 없습니다: {a.cover} (tools/prepare_photo.py 로 먼저 변환하세요)")
     tags = [t.strip() for t in a.tags.split(",") if t.strip()]
     body = Path(a.body).read_text(encoding="utf-8").rstrip()
-    body = "\n".join("        " + line if line.strip() else "" for line in body.splitlines())
+    body = indent(body)
 
     fields = {"slug": a.slug, "type": a.type, "title": a.title, "date": a.date, "tags": tags, "excerpt": a.excerpt}
     fields.update({k: getattr(a, k) for k in EXTRAS.get(a.type, ()) if getattr(a, k)})

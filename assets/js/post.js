@@ -151,6 +151,8 @@
       const lang = (code.className.match(/language-([\w-]+)/) || [])[1];
       pre.replaceWith(wrap);
       wrap.appendChild(pre);
+      // 긴 줄은 옆으로 스크롤되므로 키보드로도 닿게 한다
+      pre.tabIndex = 0;
       if (lang) {
         const tag = document.createElement("span");
         tag.className = "code-lang";
