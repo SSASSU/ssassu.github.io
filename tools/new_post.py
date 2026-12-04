@@ -5,9 +5,9 @@
       --excerpt "한 줄 요약" --body 본문.html [--type tech|photo|diary] [--date 2026-12-04]
 
   글 종류(--type, 기본 tech):
-    tech   기술관 — 목차, 코드 복사, 강조 상자
-    photo  사진관 — 액자 전시. --cover 대표사진.webp, --location, --camera
-    diary  일기관 — 날짜 표지. --weather, --mood
+    tech   기술 — 목차, 코드 복사, 강조 상자
+    photo  사진 — 액자 전시. --cover 대표사진.webp, --location, --camera
+    diary  일기 — 날짜 표지. --weather, --mood
 
 본문 파일에는 <p>, <h2>, <pre>, <figure> 같은 본문 HTML만 적는다.
 쓸 수 있는 요소의 예시는 templates/ 폴더에 있다.

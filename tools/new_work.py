@@ -1,4 +1,4 @@
-"""새 공작 추가: 사진 변환 + works/<slug>.html 생성 + assets/js/works.js 등록.
+"""새 작업 추가: 사진 변환 + works/<slug>.html 생성 + assets/js/works.js 등록.
 
 사용법: python tools/new_work.py 작품.json   (사진 경로는 json 파일 기준)
 {

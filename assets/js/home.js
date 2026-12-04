@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  메인 전시실: 글을 "작품"처럼 벽에 걸고, 작품 라벨을 붙인다.
 //  주소로 상태를 표현한다 (공유·뒤로가기 가능):
-//    ?room=tech|photo|diary   전시관(카테고리)
+//    ?room=works|photo|tech|diary   분류
 //    ?tag=태그                 해시태그
 //    ?q=검색어                 제목·소개·태그 검색 ("#태그"도 가능)
 // ─────────────────────────────────────────────────────────────
@@ -51,7 +51,7 @@
   }
 
   // ── 데이터 ─────────────────────────────────────────────
-  // 글 + 공작 + 사진 한 장을 날짜순으로 (site.js 의 collection)
+  // 글 + 작업 + 사진 한 장을 날짜순으로 (site.js 의 collection)
   const ALL = collection();
 
   function inRoom(p, room) {
@@ -110,7 +110,7 @@
   }
 
   function card(p, index, list) {
-    const room = rooms()[p.type] || { label: p.type, room: p.type };
+    const room = rooms()[p.type] || { label: p.type };
     // 작품 번호는 전체 소장품 기준으로 고정 (가장 오래된 글이 No. 01)
     const number = String(ALL.length - ALL.indexOf(p)).padStart(2, "0");
     const featured = index === 0 && list.length > 2 ? " work--featured" : "";
@@ -120,7 +120,7 @@
     const open = p.href
       ? `href="${esc(p.href)}"`
       : `href="${esc(image(p.cover))}" data-lightbox data-alt="${esc(p.title)}" data-caption="${esc([p.title, p.location, p.excerpt].filter(Boolean).join(" — "))}"`;
-    const meta = p.kind === "work" && p.category ? `${esc(room.room)} · ${esc(p.category)}` : esc(room.room);
+    const meta = p.kind === "work" && p.category ? `${esc(room.label)} · ${esc(p.category)}` : esc(room.label);
     return `
       <li class="work work--${esc(p.type)}${featured}">
         <a class="work-link" ${open}>
@@ -139,17 +139,17 @@
   // ── 화면 조각 ──────────────────────────────────────────
   function renderRooms() {
     const count = (key) => ALL.filter((p) => inRoom(p, key)).length;
-    const items = [["all", { room: "전체 전시" }], ...Object.entries(rooms())]
+    const items = [["all", { label: "전체" }], ...Object.entries(rooms())]
       .map(([key, r]) => {
         const href = stateUrl({ room: key, tag: "", q: "" });
         const current = key === state.room ? ' aria-current="page"' : "";
-        return `<li><a href="${esc(href)}" data-room="${esc(key)}"${current}>${esc(r.room)}<sup>${count(key)}</sup></a></li>`;
+        return `<li><a href="${esc(href)}" data-room="${esc(key)}"${current}>${esc(r.label)}<sup>${count(key)}</sup></a></li>`;
       })
       .join("");
     el.rooms.innerHTML = `<ul>${items}</ul>`;
   }
 
-  // 현재 전시관에 있는 해시태그를 많이 쓴 순으로
+  // 지금 고른 분류에 있는 해시태그를 많이 쓴 순으로
   function renderTags() {
     const counts = new Map();
     ALL.filter((p) => inRoom(p, state.room)).forEach((p) =>
@@ -178,7 +178,7 @@
     } else {
       const r = rooms()[state.room];
       el.eyebrow.textContent = r.en;
-      el.title.textContent = r.room;
+      el.title.textContent = r.label;
       el.intro.textContent = r.intro || "";
     }
   }
@@ -204,13 +204,13 @@
     renderSummary(list);
     if (document.activeElement !== el.search) el.search.value = state.q;
 
-    const where = [state.room !== "all" && rooms()[state.room].room, state.tag && "#" + state.tag]
+    const where = [state.room !== "all" && rooms()[state.room].label, state.tag && "#" + state.tag]
       .filter(Boolean).join(" ");
     document.title = (where ? where + " · " : "") + window.Site.config.title;
 
     el.wall.innerHTML = list.length
       ? list.map((p, i) => card(p, i, list)).join("")
-      : `<li class="wall-empty">${state.q || state.tag ? "찾는 작품이 없습니다. 다른 검색어나 태그를 골라 보세요." : "이 전시관은 아직 준비 중입니다."}</li>`;
+      : `<li class="wall-empty">${state.q || state.tag ? "찾는 작품이 없습니다. 다른 검색어나 태그를 골라 보세요." : "아직 걸린 작품이 없습니다."}</li>`;
 
     syncNav();
   }

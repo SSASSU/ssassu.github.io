@@ -3,7 +3,7 @@
 
 사용법: python tools/prepare_photo.py 원본.jpg [다른사진.png ...] [--max 1600] [--quality 82]
 결과:   assets/images/gallery/<파일명>.webp
-        사진관에 한 장으로 걸 때 gallery.js 에 붙여 넣을 줄과,
+        "사진"에 한 장으로 걸 때 gallery.js 에 붙여 넣을 줄과,
         글 본문·표지에 쓸 코드도 함께 출력합니다.
 필요한 것: Pillow (pip install Pillow)
 """
@@ -60,7 +60,7 @@ def main():
             sys.exit(f"메타데이터가 남았습니다: {dst} — 올리지 마세요")
         rel = dst.relative_to(ROOT).as_posix()
         print("    메타데이터 없음 (위치 정보 제거됨)")
-        print(f'    사진관에 한 장으로 (gallery.js):  {{ filename: "{dst.name}", title: "제목", place: "", date: "{today}", story: "" }},')
+        print(f'    사진 한 장으로 걸기 (gallery.js):  {{ filename: "{dst.name}", title: "제목", place: "", date: "{today}", story: "" }},')
         print(f'    글 본문:  <figure><img src="../{rel}" width="{w}" height="{h}" alt="사진 설명" loading="lazy" decoding="async" /></figure>')
         print(f'    글 표지 (posts.js):  cover: "{rel}",')
 

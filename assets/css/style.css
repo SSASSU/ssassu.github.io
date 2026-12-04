@@ -1506,7 +1506,7 @@ html.is-locked {
   }
 }
 
-/* 공작: 재료·도구를 미술관 작품 라벨처럼 */
+/* 작업: 재료·도구를 미술관 작품 라벨처럼 */
 .work-specs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
