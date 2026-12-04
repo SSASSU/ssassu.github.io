@@ -20,6 +20,10 @@
   var root = document.documentElement;
   root.setAttribute("data-style", STYLE);
 
+  // 분류 화면(?room=)이면 첫 화면 띠를 처음부터 낮게 그린다 (home.js 가 그린 뒤 줄어들며 밀리지 않게)
+  var room = /[?&]room=([^&#]*)/.exec(location.search);
+  if (room && room[1] && room[1] !== "all") root.setAttribute("data-room", "");
+
   // 밝기: 시네마는 처음엔 늘 어둡게, 다른 스타일은 기기 설정을 따른다. 고른 값은 스타일마다 따로 기억한다.
   var key = STYLE === "cinema" ? "theme-cinema" : "theme";
   root.setAttribute("data-theme-key", key);

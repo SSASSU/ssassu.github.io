@@ -58,7 +58,7 @@ def site_url():
     return "https://" + re.sub(r"^https?://", "", host).rstrip("/") + "/"
 
 
-def share_meta(title, desc, kind="article"):
+def share_meta(title, desc, kind="article", path=""):
     """링크 공유 미리보기 (카카오톡·슬랙·X 등): 제목·설명과 로고 배지 그림."""
     rows = [
         ('property="og:type"', kind), ('property="og:site_name"', SITE),
@@ -68,12 +68,17 @@ def share_meta(title, desc, kind="article"):
         ('property="og:image:alt"', "SSASSU 로고: 번개 꼬리 쥐가 든 육각 배지"),
         ('name="twitter:card"', "summary_large_image"),
     ]
-    return "".join(f'\n  <meta {k} content="{escape(v)}" />' for k, v in rows)
+    if path:  # 대표 주소: 검색 엔진과 링크 미리보기가 같은 글을 한 주소로 모은다
+        rows.append(('property="og:url"', site_url() + path))
+    out = "".join(f'\n  <meta {k} content="{escape(v)}" />' for k, v in rows)
+    if path:
+        out += f'\n  <link rel="canonical" href="{escape(site_url() + path)}" />'
+    return out
 
 
-def head(title, desc, root="../", extra=""):
+def head(title, desc, root="../", extra="", path=""):
     full = SITE if title == SITE else f"{title} · {SITE}"
-    extra = share_meta(full, desc) + extra
+    extra = share_meta(full, desc, path=path) + extra
     return f'''<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -85,6 +90,8 @@ def head(title, desc, root="../", extra=""):
   <meta name="description" content="{escape(desc)}" />{extra}
   <link rel="icon" href="{root}assets/images/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="{root}assets/images/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0b0e0f" />
+  <link rel="preload" href="{root}assets/fonts/instrument-serif/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="{root}assets/fonts/fonts.css" />
   <link rel="stylesheet" href="{root}assets/css/style.css" />
   <script src="{root}assets/js/theme-init.js"></script>
@@ -106,13 +113,13 @@ def foot(root="../", scripts=("site",)):
 '''
 
 
-def post_page(type_, title, desc, body, root="../", extra=""):
+def post_page(type_, title, desc, body, root="../", extra="", path=""):
     """글(tech/photo/diary)과 작업(works) 페이지 전체 HTML.
     제목·날짜·태그 머리말은 assets/js/post.js 가 목록 파일에서 읽어 그린다."""
     toc = '\n      <nav class="toc" data-post-toc aria-label="목차"></nav>' if type_ == "tech" else ""
     layout_open, layout_close = ('<div class="post-layout">', "</div>") if type_ == "tech" else ("", "")
     paper_open, paper_close = ('<div class="diary-paper">', "</div>") if type_ == "diary" else ("", "")
-    html = head(title, desc, root, extra) + f'''
+    html = head(title, desc, root, extra, path) + f'''
   <main id="main">
     <article class="post post--{type_}" data-post data-type="{type_}">
       <header class="post-header" data-post-header></header>

@@ -87,7 +87,7 @@ def main():
                              for i in range(1, len(finals) + 1))
             parts.append(f'        <div class="photo-grid">\n  {grid}\n        </div>')
 
-    write(out, post_page("works", title, w["summary"], "\n\n".join(parts)))
+    write(out, post_page("works", title, w["summary"], "\n\n".join(parts), path=out.relative_to(ROOT).as_posix()))
     write(index, js)
     print(f"추가됨: works/{out.name}")
     print("미리보기: python -m http.server 8000  →  http://localhost:8000/works/" + out.name)

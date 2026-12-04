@@ -174,6 +174,7 @@
     const cfg = window.Site.config;
     const band = document.querySelector("[data-horizon]");
     if (band) band.classList.toggle("is-room", state.room !== "all");
+    document.documentElement.toggleAttribute("data-room", state.room !== "all"); // theme-init.js 가 먼저 단 값을 바로잡는다
     if (state.room === "all") {
       el.eyebrow.textContent = cfg.eyebrow;
       el.title.textContent = cfg.headline;

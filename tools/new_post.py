@@ -48,7 +48,7 @@ def main():
     fields = {"slug": a.slug, "type": a.type, "title": a.title, "date": a.date, "tags": tags, "excerpt": a.excerpt}
     fields.update({k: getattr(a, k) for k in EXTRAS.get(a.type, ()) if getattr(a, k)})
     js = with_entry(index, "const POSTS = [\n", fields)
-    write(out, post_page(a.type, a.title, a.excerpt, body))
+    write(out, post_page(a.type, a.title, a.excerpt, body, path=out.relative_to(ROOT).as_posix()))
     write(index, js)
     print(f"추가됨: posts/{out.name}  ({a.type})")
     print("미리보기: python -m http.server 8000  →  http://localhost:8000/posts/" + out.name)

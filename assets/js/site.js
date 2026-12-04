@@ -148,6 +148,13 @@
     root.setAttribute("data-theme", theme);
     try { localStorage.setItem(root.getAttribute("data-theme-key") || "theme", theme); } catch (e) {}
     document.querySelectorAll(".theme-toggle").forEach(syncToggle);
+    syncThemeColor();
+  }
+
+  // 휴대폰 브라우저 주소창 색을 지금 바탕색에 맞춘다 (<meta name="theme-color">)
+  function syncThemeColor() {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && document.body) meta.setAttribute("content", getComputedStyle(document.body).backgroundColor);
   }
 
   function syncToggle(btn) {
@@ -269,11 +276,15 @@
     const header = document.querySelector(".site-header");
     const main = document.querySelector("main");
     let band = document.querySelector("[data-horizon]");
+    const cinema = document.documentElement.getAttribute("data-style") === "cinema";
+    // index.html 의 띠는 시네마 배치(horizon--cine)를 처음부터 달고 온다: 스크립트를 기다리지 않고 제자리에 그려지게
+    if (band && !cinema) band.classList.remove("horizon--cine");
     if (!header || !main || !SITE.sea || document.body.hasAttribute("data-no-horizon")) {
       if (band) band.classList.add("is-plain"); // 첫 화면 제목은 바다 없이 원래 자리에
+      if (band) band.classList.remove("horizon--cine");
       return;
     }
-    if (document.documentElement.getAttribute("data-style") === "cinema") {
+    if (cinema) {
       // 시네마: 첫 화면만 화면 가득 밤바다, 다른 페이지는 바다 없이
       if (band) renderCine(band, header);
       return;
@@ -389,10 +400,21 @@
       v.setAttribute("muted", "");
       v.setAttribute("playsinline", "");
       v.preload = "auto";
-      if (SITE.heroImage) v.poster = image(SITE.heroImage);
+      if (SITE.heroImage) {
+        v.poster = image(SITE.heroImage);
+        // 첫 장면 그림이 오면 바로 보여 준다 (영상은 투명하게 기다리므로 그림이 먼저 떠야 화면이 비지 않는다)
+        const first = new Image();
+        first.fetchPriority = "high";
+        first.onload = () => v.classList.add("is-ready");
+        first.src = v.poster;
+      }
       // 세로로 긴 화면은 가운데만 잘라 둔 영상으로: 보이는 부분은 같고 받는 양은 절반쯤
       const tall = SITE.heroVideoPortrait && matchMedia("(max-aspect-ratio: 3/4)").matches;
-      v.src = image(tall ? SITE.heroVideoPortrait : SITE.heroVideo); // R2 주소는 그대로, 저장소 경로는 사이트 주소로
+      const src = image(tall ? SITE.heroVideoPortrait : SITE.heroVideo); // R2 주소는 그대로, 저장소 경로는 사이트 주소로
+      // 무거운 영상은 글꼴·사진을 다 받은 뒤에 받기 시작한다 (그동안은 첫 장면 그림)
+      const begin = () => { v.src = src; if (ctl) update(); };
+      if (document.readyState === "complete") begin();
+      else addEventListener("load", begin, { once: true });
       v.addEventListener("loadeddata", () => v.classList.add("is-ready"));
       stage.prepend(v);
       ctl = { play: () => v.play().catch(() => {}), pause: () => v.pause() };
@@ -847,6 +869,7 @@
   };
 
   document.addEventListener("DOMContentLoaded", () => {
+    syncThemeColor();
     renderHeader();
     fitLogo();
     renderHorizon();
