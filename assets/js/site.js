@@ -22,10 +22,12 @@
     profileDark: "assets/images/brand/ssassu-personacon-dark.svg",
     avatarPixel: false, // 도트로 찍은 작은 그림이면 true: 정수 배로만 키워 또렷하게
     sea: true, // 첫 화면 뒤 움직이는 바다 (false 면 끔, 페이지 하나만 끄려면 <body data-no-horizon>)
-    // 시네마 스타일 첫 화면 배경. 둘 다 비워 두면 밤바다를 화면에서 바로 그린다 (영상 파일 없이).
-    heroVideo: "", // 예: "assets/video/hero.mp4" — 소리 없는 짧은 반복 영상 (저장소 안 파일만, 10MB 이하 권장)
-    heroImage: "", // 예: "assets/images/gallery/sea.webp" — 영상 대신 사진 한 장 (영상을 쓰면 첫 장면으로 쓰임)
-    //   GIF 배너는 tools/hero_gif.py 로 영상으로 바꿔 넣는다 (위 두 줄과 아래 두 줄을 알아서 채움)
+    // 시네마 스타일 첫 화면 배경. heroVideo·heroImage 를 비워 두면 밤바다를 화면에서 바로 그린다 (영상 파일 없이).
+    //   R2 주소(https://img.ssassu.com/...)나 저장소 안 경로를 적는다. 무거운 영상은 R2 에 둔다 (GUIDE.md '첫 화면').
+    heroVideo: "https://img.ssassu.com/hero/wave-1.mp4", // 소리 없는 짧은 반복 영상 (mp4)
+    heroVideoPortrait: "https://img.ssassu.com/hero/wave-1-portrait.mp4", // 휴대폰처럼 세로로 긴 화면용: 같은 영상의 가운데를 3:4 로 자른 것 (비우면 heroVideo)
+    heroImage: "https://img.ssassu.com/hero/wave-1.webp", // 영상의 첫 장면 (영상이 오기 전, '동작 줄이기'·데이터 절약 모드일 때). 영상 없이 사진 한 장만 써도 된다
+    //   GIF 배너는 tools/hero_gif.py 로 영상으로 바꿔 넣는다 (위 세 줄과 아래 두 줄을 알아서 채움)
     heroPixel: false, // 도트 그림이면 true: 키워도 번지지 않고 또렷하게
     heroDim: true, // true: 제목이 잘 읽히게 배경을 어둡게 누른다. false: 원래 색 그대로 (위·아래 그늘만)
     smoothScroll: true, // 마우스 휠 스크롤을 미끄러지듯 부드럽게 (Lenis, false 면 끔)
@@ -361,7 +363,7 @@
     const stage = document.createElement("div");
     stage.className = "cine";
     stage.setAttribute("aria-hidden", "true");
-    stage.innerHTML = '<div class="cine-shade"></div><div class="cine-grain"></div>';
+    stage.innerHTML = '<div class="cine-shade"></div><div class="cine-grain"></div><div class="cine-fade"></div>';
     band.prepend(stage);
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -375,8 +377,10 @@
     };
 
     const look = `${SITE.heroPixel ? " cine-media--pixel" : ""}${SITE.heroDim === false ? " cine-media--raw" : ""}`;
-    // '동작 줄이기'면 영상 대신 첫 장면(heroImage)을 멈춘 그림으로
-    if (SITE.heroVideo && !(still && SITE.heroImage)) {
+    // 데이터 절약 모드(Save-Data)면 무거운 영상을 받지 않는다
+    const lite = !!(navigator.connection && navigator.connection.saveData);
+    // '동작 줄이기'나 데이터 절약이면 영상 대신 첫 장면(heroImage)을 멈춘 그림으로
+    if (SITE.heroVideo && !((still || lite) && SITE.heroImage)) {
       const v = document.createElement("video");
       v.className = "cine-media" + look;
       v.muted = true;
@@ -386,7 +390,9 @@
       v.setAttribute("playsinline", "");
       v.preload = "auto";
       if (SITE.heroImage) v.poster = image(SITE.heroImage);
-      v.src = url(SITE.heroVideo);
+      // 세로로 긴 화면은 가운데만 잘라 둔 영상으로: 보이는 부분은 같고 받는 양은 절반쯤
+      const tall = SITE.heroVideoPortrait && matchMedia("(max-aspect-ratio: 3/4)").matches;
+      v.src = image(tall ? SITE.heroVideoPortrait : SITE.heroVideo); // R2 주소는 그대로, 저장소 경로는 사이트 주소로
       v.addEventListener("loadeddata", () => v.classList.add("is-ready"));
       stage.prepend(v);
       ctl = { play: () => v.play().catch(() => {}), pause: () => v.pause() };

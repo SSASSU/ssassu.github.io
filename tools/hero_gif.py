@@ -11,7 +11,7 @@ GIF 는 무겁고(수 MB~수십 MB) 멈출 수도 없어서, 같은 움직임의
 만드는 파일
     assets/video/hero.mp4             소리 없는 반복 영상
     assets/images/hero-poster.webp    첫 장면. 영상이 오기 전, 그리고 '동작 줄이기'를 켠 사람에게 보인다
-그리고 assets/js/site.js 의 SITE.heroVideo, heroImage, heroPixel, heroDim 을 채운다.
+그리고 assets/js/site.js 의 SITE.heroVideo, heroImage, heroPixel, heroDim 을 채우고 heroVideoPortrait 는 비운다.
 
 · 프레임마다 다른 GIF 시간 간격을 그대로 지킨다 (0.02초 이하는 브라우저처럼 0.1초로).
 · 투명한 부분은 사이트 바탕색(#0b0e0f)으로 채운다.
@@ -110,6 +110,7 @@ def main():
 
     set_site("heroVideo", "assets/video/hero.mp4")
     set_site("heroImage", "assets/images/hero-poster.webp")
+    set_site("heroVideoPortrait", "")  # 예전 영상의 세로용이 남지 않게
     set_site("heroPixel", args.pixel)
     set_site("heroDim", not args.raw)
 

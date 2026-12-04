@@ -134,7 +134,7 @@ node tools/build.mjs
 | 색, 여백, 글꼴 | `assets/css/style.css` 맨 위 디자인 토큰 |
 | 로고, 퍼스나콘 | 파일은 `assets/images/brand/`, 경로는 `assets/js/site.js` 의 `SITE.logo`, `SITE.avatar`, `SITE.profile` (아래 '로고와 퍼스나콘') |
 | 브라우저 탭 아이콘 | `assets/images/favicon.svg`, 아이폰 홈 화면용 `assets/images/apple-touch-icon.png` (180×180) |
-| 첫 화면 배경 (밤바다 / 내 영상 / 내 사진 / GIF) | `assets/js/site.js` 의 `SITE.heroVideo`, `SITE.heroImage` (둘 다 비우면 밤바다). GIF 는 `tools/hero_gif.py` (아래 '첫 화면에 GIF 배너 넣기') |
+| 첫 화면 배경 (밤바다 / 내 영상 / 내 사진 / GIF) | `assets/js/site.js` 의 `SITE.heroVideo`, `heroVideoPortrait`, `heroImage` (모두 비우면 밤바다). GIF 는 `tools/hero_gif.py` (아래 '첫 화면에 GIF 배너 넣기') |
 | 첫 화면 바다 켜기/끄기 | `assets/js/site.js` 의 `SITE.sea` (페이지 하나만 끄려면 `<body data-no-horizon>`) |
 | 부드러운 스크롤 켜기/끄기, 미끄러지는 정도 | `assets/js/site.js` 의 `SITE.smoothScroll`, `smoothScroll()` 안 `lerp` |
 | 시네마 색·글꼴 | `assets/css/style.css` 의 '10. 시네마 스타일' 토큰 |
@@ -183,7 +183,17 @@ node tools/build.mjs
 
 - 바다는 영상 파일이 아니라 화면에서 바로 그립니다(WebGL, `assets/js/hero-sea.js`, 약 9KB). 해상도를 낮춰 그리고 필름 입자를 얹어 영상처럼 보이게 했고, 초당 30장입니다. 느린 기기에서는 스스로 해상도를 더 낮춥니다.
 - 화면 밖으로 스크롤하거나 탭을 숨기면 멈춥니다. 오른쪽 아래 버튼으로 멈추면 이 브라우저에 기억됩니다. '동작 줄이기'를 켠 사람에게는 멈춘 한 장면만 보입니다.
-- 내가 찍은 영상을 쓰려면 소리 없는 짧은 반복 영상(mp4, 10MB 이하 권장)을 `assets/video/` 에 넣고 `SITE.heroVideo` 에 경로를 적습니다. 영상 대신 사진 한 장을 쓰려면 `SITE.heroImage` 에 적습니다(아주 천천히 다가가는 효과). 영상은 보안 설정상 이 저장소 안 파일만 재생됩니다.
+- 지금 첫 화면은 파도 영상입니다(`SITE.heroVideo`, R2 의 `hero/wave-1.mp4`). 장면은 아래로 갈수록 흐려지며 페이지 바탕과 이어집니다(`.cine-fade`, 어두운 바탕일 때).
+- 영상을 바꾸려면 소리 없는 짧은 반복 영상(mp4, H.264)을 R2 의 `hero/` 에 **새 이름으로** 올리고 주소를 적습니다. R2 캐시가 30일이라 같은 이름으로 덮어쓰면 예전 영상이 보일 수 있습니다.
+  ```bash
+  mkdir -p r2/hero && cp 새영상.mp4 r2/hero/wave-2.mp4
+  python tools/r2.py r2/hero/                       # r2/ 는 git 에 올라가지 않는다
+  ```
+  - `heroVideoPortrait`(선택): 휴대폰처럼 세로로 긴 화면(가로:세로 3:4 이하)에서 받는 영상. 같은 영상의 가운데를 3:4 로 잘라 두면 보이는 부분은 같고 받는 양은 절반쯤입니다.
+    `ffmpeg -i wave-2.mp4 -vf "crop=ih*3/4:ih" -an -c:v libx264 -crf 22 -preset slow -movflags +faststart wave-2-portrait.mp4`
+  - `heroImage`: 영상의 첫 장면(webp). 영상이 오기 전, 그리고 '동작 줄이기'나 데이터 절약 모드를 켠 사람에게는 이 그림만 보입니다.
+  - 반복할 때 끝과 처음이 튀면 끝 1초를 처음 1초와 겹쳐(ffmpeg `xfade`) 이어 붙입니다. `wave-1` 이 그렇게 만든 것입니다.
+- 영상 대신 사진 한 장만 쓰려면 `heroVideo` 를 비우고 `SITE.heroImage` 에만 적습니다(아주 천천히 다가가는 효과).
 - 제목 글꼴은 Instrument Serif(SIL OFL, `assets/fonts/instrument-serif/`), 한글은 Pretendard 입니다.
 - 오른쪽 위 **Menu** 를 누르면 화면 가득 큰 메뉴가 열립니다. 밝기 전환, RSS, GitHub 도 여기 있습니다. Esc 로 닫고, 열려 있는 동안 뒤 화면에는 초점이 가지 않습니다.
 - 시네마는 처음에 늘 어두운 화면으로 열리고, 메뉴에서 밝게 바꾸면 이 브라우저에 기억됩니다 (첫 화면 장면은 밝게 해도 어둡게 둡니다).
@@ -269,4 +279,4 @@ Warm Salon / White Cube / Luminous 스타일에서는 메뉴 뒤에 CSS 로 그�
 - 폰트(Pretendard Variable, Noto Serif KR, OFL)는 사이트에 직접 포함되어 있어 외부 폰트 서버로 요청하지 않습니다.
 - 저장소와 커밋 히스토리는 전부 공개입니다. 비밀번호, API 키, 개인정보는 커밋하지 마세요.
   R2 설정 파일 `.r2.env` 와 사진 사본 폴더 `r2/` 는 `.gitignore` 에 들어 있습니다.
-- R2 의 사진은 `img-src https:` 로 허용되어 CSP 를 바꿀 필요가 없습니다.
+- R2 의 사진은 `img-src https:` 로 허용되어 CSP 를 바꿀 필요가 없습니다. 영상은 `media-src` 에 이 사이트와 `https://img.ssassu.com` 만 허용되어 있습니다.
