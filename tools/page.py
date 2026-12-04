@@ -1,4 +1,4 @@
-"""글/공작 페이지가 함께 쓰는 틀. (new_post.py, new_work.py 가 사용)"""
+"""글/작업 페이지가 함께 쓰는 틀. (new_post.py, new_work.py 가 사용)"""
 import json
 import re
 from html import escape
@@ -47,7 +47,7 @@ def foot(root="../", scripts=("site",)):
 
 
 def post_page(type_, title, desc, body, root="../", extra=""):
-    """글(tech/photo/diary)과 공작(works) 페이지 전체 HTML.
+    """글(tech/photo/diary)과 작업(works) 페이지 전체 HTML.
     제목·날짜·태그 머리말은 assets/js/post.js 가 목록 파일에서 읽어 그린다."""
     toc = '\n      <nav class="toc" data-post-toc aria-label="목차"></nav>' if type_ == "tech" else ""
     layout_open, layout_close = ('<div class="post-layout">', "</div>") if type_ == "tech" else ("", "")
@@ -61,7 +61,7 @@ def post_page(type_, title, desc, body, root="../", extra=""):
 {body.rstrip()}
       </div>{paper_close}
       {layout_close}
-      <nav class="pager" data-post-pager aria-label="같은 전시관의 다른 작품"></nav>
+      <nav class="pager" data-post-pager aria-label="같은 분류의 다른 글"></nav>
     </article>
   </main>
 ''' + foot(root, (*DATA_SCRIPTS, "site", "post"))

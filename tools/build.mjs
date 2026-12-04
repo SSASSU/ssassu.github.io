@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ─────────────────────────────────────────────────────────────
-//  글(posts.js)·공작(works.js)·사진(gallery.js) 목록을 읽어
+//  글(posts.js)·작업(works.js)·사진(gallery.js) 목록을 읽어
 //  feed.xml(RSS), sitemap.xml, robots.txt 를 만들고 빠진 파일을 확인합니다.
 //  새 글을 추가한 뒤 실행하세요:   node tools/build.mjs
 //
@@ -37,7 +37,7 @@ const xml = (s) =>
 // 날짜는 한국 시간 정오로 (시간대 때문에 하루 밀리지 않게)
 const rfc822 = (iso) => new Date(`${iso}T12:00:00+09:00`).toUTCString();
 
-// 페이지가 있는 작품(글 + 공작)
+// 페이지가 있는 작품(글 + 작업)
 const pages = [
   ...ctx.POSTS.map((p) => ({ ...p, type: p.type || "tech", path: `posts/${p.slug}.html` })),
   ...ctx.WORKS.map((w) => ({
@@ -108,7 +108,7 @@ writeFileSync(join(ROOT, "sitemap.xml"), sitemap);
 writeFileSync(join(ROOT, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /templates/\nDisallow: /tools/\n\nSitemap: ${SITE_URL}sitemap.xml\n`);
 
 console.log(`사이트 주소: ${SITE_URL}`);
-console.log(`글 ${ctx.POSTS.length}편, 공작 ${ctx.WORKS.length}점, 사진 ${ctx.GALLERY_DATA.length}장 → feed.xml, sitemap.xml, robots.txt 생성`);
+console.log(`글 ${ctx.POSTS.length}편, 작업 ${ctx.WORKS.length}점, 사진 ${ctx.GALLERY_DATA.length}장 → feed.xml, sitemap.xml, robots.txt 생성`);
 if (problems.length) {
   console.log("\n확인이 필요한 항목:");
   problems.forEach((m) => console.log("  - " + m));

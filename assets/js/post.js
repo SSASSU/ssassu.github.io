@@ -3,7 +3,7 @@
 //    tech  → 읽는 시간, 목차, 코드 복사 버튼
 //    photo → 넓은 전시 레이아웃 (사진 크게 보기는 site.js)
 //    diary → 날짜 표지, 날씨·기분
-//    works → 공작: 분류, 한 줄 소개, 재료·도구 라벨
+//    works → 작업: 분류, 한 줄 소개, 재료·도구 라벨
 // ─────────────────────────────────────────────────────────────
 (function () {
   const { esc, url, image, formatDate, parseDate, WEEKDAYS, rooms, collection } = window.Site;
@@ -15,9 +15,9 @@
   const here = location.pathname.replace(/\/+$/, "");
   const meta = collection().find((p) => p.href && new URL(p.href).pathname === here);
   const type = (meta && meta.type) || article.dataset.type || "tech";
-  const room = rooms()[type] || { label: type, room: type, en: "" };
+  const room = rooms()[type] || { label: type, en: "" };
 
-  // 헤더 메뉴가 현재 전시관을 표시할 수 있게 먼저 정해 둔다.
+  // 헤더 메뉴가 현재 분류를 표시할 수 있게 먼저 정해 둔다.
   document.body.dataset.type = type;
 
   // gallery.js 에서 이미지 CDN 을 켰다면 본문의 assets/images/ 사진을 CDN 주소로 바꾼다.
@@ -37,13 +37,13 @@
   function headerHTML() {
     if (!meta) {
       return `
-        <p class="post-room">${esc(room.room)} · 템플릿 미리보기</p>
+        <p class="post-room">${esc(room.label)} · 템플릿 미리보기</p>
         <h1 class="post-title">${esc(document.title.split("·")[0].trim())}</h1>
         <p class="post-notice">이 글은 아직 <code>assets/js/posts.js</code>에 등록되지 않았습니다.
         파일명(<code>${esc(slug)}</code>)과 같은 slug로 항목을 추가하면 제목·날짜·태그가 여기에 표시됩니다.</p>`;
     }
 
-    const roomLink = `<a class="post-room" href="${esc(url("index.html?room=" + type))}">${esc(room.room)}<span aria-hidden="true"> — </span>${esc(room.en)}</a>`;
+    const roomLink = `<a class="post-room" href="${esc(url("index.html?room=" + type))}">${esc(room.label)}<span aria-hidden="true"> — </span>${esc(room.en)}</a>`;
     const tags = (meta.tags || []).length
       ? `<ul class="post-tags">${meta.tags
           .map((t) => `<li><a href="${esc(url("index.html?tag=" + encodeURIComponent(t)))}">#${esc(t)}</a></li>`)
@@ -167,7 +167,7 @@
     });
   }
 
-  // ── 같은 전시관의 이전 / 다음 글 ─────────────────────
+  // ── 같은 분류의 이전 / 다음 글 ─────────────────────
   function renderPager() {
     const target = document.querySelector("[data-post-pager]");
     if (!target || !meta) return;
@@ -180,7 +180,7 @@
       : `<span class="pager-link ${cls} is-empty"></span>`;
     target.innerHTML = `
       ${link(older, "이전 작품", "pager-prev")}
-      <a class="pager-home" href="${esc(url("index.html?room=" + type))}">${esc(room.room)} 전체 보기</a>
+      <a class="pager-home" href="${esc(url("index.html?room=" + type))}">${esc(room.label)} 전체 보기</a>
       ${link(newer, "다음 작품", "pager-next")}`;
   }
 

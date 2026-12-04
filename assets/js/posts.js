@@ -2,15 +2,15 @@
 //  글 목록 (기술 · 사진 · 일기)
 //  tools/new_post.py 가 맨 위에 추가합니다. 손으로 적어도 됩니다. 최신 글이 위로.
 //  slug 는 posts/ 안의 파일명(.html 제외)과 같아야 합니다.
-//  공작은 works.js, 글 없이 거는 사진 한 장은 gallery.js 에 적습니다.
+//  작업은 works.js, 글 없이 거는 사진 한 장은 gallery.js 에 적습니다.
 // ─────────────────────────────────────────────────────────────
 
-// 전시관(글 종류). 메뉴와 전시실 탭이 이 순서를 따릅니다.
+// 분류(글 종류). 메뉴와 첫 화면 탭이 이 순서를 따릅니다.
 const ROOMS = {
-  works: { label: "공작", room: "공작관", en: "Making", intro: "손으로 만든 것들과 그 과정." },
-  photo: { label: "사진", room: "사진관", en: "Photography", intro: "사진으로 담은 순간들." },
-  tech:  { label: "기술", room: "기술관", en: "Engineering", intro: "배우고, 부딪히고, 해결한 기록." },
-  diary: { label: "일기", room: "일기관", en: "Journal", intro: "하루의 온도를 남겨 둔 페이지." },
+  works: { label: "작업", en: "Making", intro: "무언가를 만들며 적어 둔 작업 일지." },
+  photo: { label: "사진", en: "Photography", intro: "사진으로 담은 순간들." },
+  tech:  { label: "기술", en: "Engineering", intro: "배우고, 부딪히고, 해결한 기록." },
+  diary: { label: "일기", en: "Journal", intro: "하루의 온도를 남겨 둔 페이지." },
 };
 
 const POSTS = [

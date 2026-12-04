@@ -1,15 +1,15 @@
 # 글쓰기 안내
 
-미술관처럼 글 한 편을 작품 한 점으로 벽에 겁니다. 전시관은 네 곳입니다.
+미술관처럼 글 한 편을 작품 한 점으로 벽에 겁니다. 분류는 네 가지입니다.
 
-| 전시관 | 목록 파일 | 페이지 | 특징 |
+| 분류 | 목록 파일 | 페이지 | 특징 |
 |---|---|---|---|
-| **공작관** | `assets/js/works.js` | `works/<slug>.html` | 대표 사진, 재료·도구 라벨, 만드는 과정, 완성 사진 |
-| **사진관** | `assets/js/posts.js` (`type: "photo"`) 또는 `assets/js/gallery.js` | `posts/<slug>.html` 또는 페이지 없음 | 액자 전시, 사진 크게 보기(← → 로 넘기기). 사진 한 장은 글 없이도 걸 수 있음 |
-| **기술관** | `assets/js/posts.js` (`type: "tech"`) | `posts/<slug>.html` | 읽는 시간, 자동 목차, 코드 복사, 강조 상자, 표 |
-| **일기관** | `assets/js/posts.js` (`type: "diary"`) | `posts/<slug>.html` | 큰 날짜 표지, 날씨·기분, 종이 질감 |
+| **작업** | `assets/js/works.js` | `works/<slug>.html` | 대표 사진, 재료·도구 라벨, 만드는 과정, 완성 사진 |
+| **사진** | `assets/js/posts.js` (`type: "photo"`) 또는 `assets/js/gallery.js` | `posts/<slug>.html` 또는 페이지 없음 | 액자 전시, 사진 크게 보기(← → 로 넘기기). 사진 한 장은 글 없이도 걸 수 있음 |
+| **기술** | `assets/js/posts.js` (`type: "tech"`) | `posts/<slug>.html` | 읽는 시간, 자동 목차, 코드 복사, 강조 상자, 표 |
+| **일기** | `assets/js/posts.js` (`type: "diary"`) | `posts/<slug>.html` | 큰 날짜 표지, 날씨·기분, 종이 질감 |
 
-메인 전시실에서는 전시관 탭, 검색(`/` 키, `#태그`), 해시태그 목록으로 작품을 찾습니다.
+첫 화면에서는 분류 탭, 검색(`/` 키, `#태그`), 해시태그 목록으로 작품을 찾습니다.
 검색 상태는 주소(`?room=photo&tag=도시&q=빛`)에 남아서 링크로 공유할 수 있습니다.
 
 ## 가장 빠른 방법: 도구로 만들기
@@ -26,7 +26,7 @@ python tools/new_post.py --type tech --slug my-post --title "제목" --tags "개
 - `--type photo` 이면 `--cover assets/images/gallery/사진.webp --location "서울" --camera "..."` 를 붙일 수 있습니다.
 - 본문에 쓸 수 있는 요소(코드 블록, 강조 상자, 표, 사진 액자, 여러 장 나란히…)는 `templates/` 의 예시를 보세요.
 
-**공작**: JSON 하나에 정보와 사진 경로를 적고 실행합니다. 사진 변환부터 페이지 생성, 목록 등록까지 한 번에 됩니다.
+**작업**: JSON 하나에 정보와 사진 경로를 적고 실행합니다. 사진 변환부터 페이지 생성, 목록 등록까지 한 번에 됩니다.
 
 ```bash
 python tools/new_work.py 작품.json
@@ -44,7 +44,7 @@ python tools/prepare_photo.py ~/Pictures/원본.jpg
 
 ## 직접 만들기
 
-1. `templates/` 에서 종류에 맞는 파일(`tech`, `photo`, `diary`, `works`)을 `posts/` (공작은 `works/`) 로 복사합니다.
+1. `templates/` 에서 종류에 맞는 파일(`tech`, `photo`, `diary`, `works`)을 `posts/` (작업은 `works/`) 로 복사합니다.
 2. `<title>`, `description`, `article-body` 안의 본문만 바꿉니다.
 3. 목록 파일 맨 위에 항목을 추가합니다. `slug` 는 파일명(확장자 제외)과 같아야 합니다.
    제목, 날짜, 태그는 목록 파일에서 읽어 자동으로 표시됩니다.
@@ -70,7 +70,7 @@ node tools/build.mjs
 | 바꿀 것 | 위치 |
 |---|---|
 | 사이트 이름, 첫 화면 문구, GitHub 주소 | `assets/js/site.js` 맨 위 `SITE` |
-| 전시관 이름·소개·순서 | `assets/js/posts.js` 의 `ROOMS` |
+| 분류 이름·소개·순서 | `assets/js/posts.js` 의 `ROOMS` |
 | 디자인 스타일 | `assets/js/theme-init.js` 의 `STYLE` |
 | 이미지 CDN | `assets/js/gallery.js` 의 `GALLERY_CONFIG` |
 | 색, 여백, 글꼴 | `assets/css/style.css` 맨 위 디자인 토큰 |
