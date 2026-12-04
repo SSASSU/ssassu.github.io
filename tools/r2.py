@@ -16,13 +16,19 @@ prepare_photo.py, new_work.py 가 사진을 변환하면서 자동으로 부릅�
   R2_SECRET_ACCESS_KEY=R2 API 토큰의 Secret Access Key
   R2_BUCKET=버킷 이름
   (R2_ENDPOINT=  EU 버킷 등 다른 주소를 쓸 때만)
-필요한 것: boto3 (pip install boto3)
+키는 Cloudflare 대시보드 → R2 → API 토큰에서 만든 것이어야 합니다 (프로필의 일반 API 토큰은 안 됨).
+따로 설치할 것은 없습니다. t8_oracle(lib/clips.mjs)처럼 S3 서명(SigV4)을 직접 합니다.
 """
 import argparse
+import datetime
 import hashlib
+import hmac
 import mimetypes
 import os
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 from page import IMAGES, ROOT, STAGING, cdn_base
@@ -54,20 +60,53 @@ def missing_settings(vals):
     return [k for k in need if not vals.get(k)]
 
 
-def client(vals):
-    import boto3
-    from botocore.config import Config
+class R2Error(Exception):
+    def __init__(self, status, text):
+        super().__init__(f"R2 응답 {status}: {text[:200]}")
+        self.status = status
 
-    retries = {"max_attempts": 5, "mode": "standard"}
-    try:  # 최신 boto3 의 기본 체크섬 헤더를 꼭 필요할 때만 보내도록 (R2 호환)
-        cfg = Config(retries=retries, request_checksum_calculation="when_required",
-                     response_checksum_validation="when_required")
-    except TypeError:
-        cfg = Config(retries=retries)
-    endpoint = vals.get("R2_ENDPOINT") or f"https://{vals['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com"
-    return boto3.client("s3", endpoint_url=endpoint, region_name="auto", config=cfg,
-                        aws_access_key_id=vals["R2_ACCESS_KEY_ID"],
-                        aws_secret_access_key=vals["R2_SECRET_ACCESS_KEY"])
+
+def _quote(part):
+    return urllib.parse.quote(part, safe="-_.~")
+
+
+def request(vals, method, key="", body=b"", headers=None):
+    """R2(S3 호환)에 서명한 요청을 보내고 (상태, 응답 헤더)를 돌려준다. 실패하면 R2Error."""
+    endpoint = (vals.get("R2_ENDPOINT") or f"https://{vals['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com").rstrip("/")
+    host = urllib.parse.urlsplit(endpoint).netloc
+    path = "/" + _quote(vals["R2_BUCKET"]) + ("/" + "/".join(_quote(p) for p in key.split("/")) if key else "")
+    amz = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    return _send(vals, method, endpoint, host, path, amz, body, headers or {})
+
+
+def sign(vals, method, host, path, amz, body, headers):
+    """SigV4 서명 헤더를 만든다 (region "auto", service "s3")."""
+    day = amz[:8]
+    payload = hashlib.sha256(body).hexdigest()
+    h = {"host": host, "x-amz-content-sha256": payload, "x-amz-date": amz,
+         **{k.lower(): str(v).strip() for k, v in headers.items()}}
+    names = sorted(h)
+    canonical = "\n".join([method, path, "", *(f"{n}:{h[n]}" for n in names), "", ";".join(names), payload])
+    scope = f"{day}/auto/s3/aws4_request"
+    to_sign = "\n".join(["AWS4-HMAC-SHA256", amz, scope, hashlib.sha256(canonical.encode()).hexdigest()])
+    k = ("AWS4" + vals["R2_SECRET_ACCESS_KEY"]).encode()
+    for part in (day, "auto", "s3", "aws4_request"):
+        k = hmac.new(k, part.encode(), hashlib.sha256).digest()
+    sig = hmac.new(k, to_sign.encode(), hashlib.sha256).hexdigest()
+    h["authorization"] = (f"AWS4-HMAC-SHA256 Credential={vals['R2_ACCESS_KEY_ID']}/{scope}, "
+                          f"SignedHeaders={';'.join(names)}, Signature={sig}")
+    return h
+
+
+def _send(vals, method, endpoint, host, path, amz, body, headers):
+    h = sign(vals, method, host, path, amz, body, headers)
+    h.pop("host")  # urllib 이 같은 값으로 넣는다
+    req = urllib.request.Request(endpoint + path, data=body if method == "PUT" else None, method=method, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, r.headers
+    except urllib.error.HTTPError as e:
+        raise R2Error(e.code, e.read().decode("utf-8", "replace") if method != "HEAD" else "") from None
 
 
 def key_for(path):
@@ -102,36 +141,29 @@ def upload(paths, dry_run=False):
         print("  R2 설정이 없어 올리지 못했습니다: " + ", ".join(lack))
         print("  .r2.env 를 만든 뒤 python tools/r2.py 로 올리세요 (GUIDE.md 의 'Cloudflare R2')")
         return False
-    try:
-        from botocore.exceptions import BotoCoreError, ClientError
-        s3 = client(vals)
-    except ImportError:
-        print("  boto3가 필요합니다: pip install boto3  (설치 후 python tools/r2.py)")
-        return False
-
-    bucket, ok, sent, same = vals["R2_BUCKET"], True, 0, 0
+    ok, sent, same = True, 0, 0
     for f in files:
         key = key_for(f)
         data = f.read_bytes()
         md5 = hashlib.md5(data).hexdigest()
         try:
             try:
-                head = s3.head_object(Bucket=bucket, Key=key)
-                if head.get("ETag", "").strip('"') == md5:
+                _, head = request(vals, "HEAD", key)
+                if (head.get("ETag") or "").strip('"') == md5:
                     same += 1
                     continue
                 print(f"  바뀜: {key}  (예전 사진이 브라우저에 최대 30일 남을 수 있어, 고친 사진은 새 이름을 권합니다)")
-            except ClientError as e:
-                if e.response.get("Error", {}).get("Code") not in ("404", "NoSuchKey", "NotFound"):
+            except R2Error as e:
+                if e.status != 404:
                     raise
             if dry_run:
                 print(f"  올릴 것: {key} ({len(data) // 1024} KB)")
                 continue
-            s3.put_object(Bucket=bucket, Key=key, Body=data, CacheControl=CACHE_CONTROL,
-                          ContentType=mimetypes.guess_type(key)[0] or "application/octet-stream")
+            request(vals, "PUT", key, data, {"Cache-Control": CACHE_CONTROL,
+                                             "Content-Type": mimetypes.guess_type(key)[0] or "application/octet-stream"})
             sent += 1
             print(f"  올림: {key} ({len(data) // 1024} KB)")
-        except (BotoCoreError, ClientError) as e:
+        except (R2Error, OSError) as e:
             ok = False
             print(f"  실패: {key} — {e}")
     if not dry_run:
@@ -147,12 +179,16 @@ def check():
     lack = missing_settings(vals)
     if lack:
         sys.exit("빠진 설정: " + ", ".join(lack))
+    # 없는 파일을 물어본다: 404 면 키가 맞고 버킷에 들어갈 수 있다는 뜻, 401/403 이면 키가 틀렸다
     try:
-        s3 = client(vals)
-        s3.list_objects_v2(Bucket=vals["R2_BUCKET"], MaxKeys=1)
-    except ImportError:
-        sys.exit("boto3가 필요합니다: pip install boto3")
-    except Exception as e:
+        request(vals, "HEAD", ".r2-check")
+    except R2Error as e:
+        if e.status == 404:
+            print(f"연결 확인: 버킷 '{vals['R2_BUCKET']}' 에 접근할 수 있습니다.")
+            return
+        hint = " (R2 화면에서 만든 API 토큰인지, 이 버킷 권한이 있는지 확인)" if e.status in (401, 403) else ""
+        sys.exit(f"연결 실패: {e}{hint}")
+    except OSError as e:
         sys.exit(f"연결 실패: {e}")
     print(f"연결 확인: 버킷 '{vals['R2_BUCKET']}' 에 접근할 수 있습니다.")
 

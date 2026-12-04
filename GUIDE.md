@@ -65,29 +65,34 @@ GitHub Pages 는 사이트 전체 1GB 제한이 있고, 저장소에 넣은 사�
 R2 를 켜면 도구들이 사진을 `r2/` 폴더(git 에 올라가지 않는 로컬 사본)에 저장하고 R2 에 바로 올리며,
 글에는 R2 주소(`https://img.ssassu.com/...`)를 적습니다. 저장소에는 HTML 과 목록만 올라갑니다.
 
-1. **버킷 만들기**: Cloudflare 대시보드 → R2 → Create bucket (예: `ssassu-photos`).
+t8_oracle 의 기술 짤과 같은 방식입니다 (같은 Cloudflare 계정, 같은 `ssassu.com` 영역, 같은 설정 이름).
+블로그 사진은 짤과 섞이지 않게 **버킷과 토큰을 따로** 두는 것을 권합니다. 토큰이 새도 다른 쪽은 안전합니다.
+
+1. **버킷 만들기**: Cloudflare 대시보드 → R2 → Create bucket (예: `ssassu-blog`, 위치는 t8 처럼 APAC).
 2. **공개 주소 연결**: 버킷 → Settings → Public access → Custom Domains 에서 `img.ssassu.com` 연결.
-   (도메인이 Cloudflare DNS 에 있어야 합니다. `r2.dev` 주소는 속도 제한이 있어 시험용으로만 쓰세요.)
-3. **API 토큰**: R2 → Manage R2 API Tokens → Create API token.
-   권한은 *Object Read & Write*, 대상은 이 버킷만. Access Key ID, Secret Access Key, 계정 ID 를 적어 둡니다.
+   `ssassu.com` 은 이미 Cloudflare DNS 에 있어서 바로 연결되고, Cloudflare 캐시도 자동으로 붙습니다.
+   (`r2.dev` 주소는 속도 제한이 있어 시험용으로만 쓰세요.)
+3. **API 토큰**: **R2 화면**의 Manage R2 API Tokens → Create API token.
+   권한은 *Object Read & Write*, 대상은 새 버킷만. Access Key ID 와 Secret Access Key 를 적어 둡니다.
+   프로필의 일반 Cloudflare API 토큰(`cfut_…`)은 R2 키로 쓸 수 없습니다.
+   계정 ID 는 t8 서버 `.env` 의 `R2_ACCOUNT_ID` 와 같습니다.
 4. **설정 파일**: 저장소 맨 위에 `.r2.env` 를 만듭니다. 이 파일은 `.gitignore` 에 있어 커밋되지 않습니다.
 
    ```
    R2_ACCOUNT_ID=계정 ID
    R2_ACCESS_KEY_ID=Access Key ID
    R2_SECRET_ACCESS_KEY=Secret Access Key
-   R2_BUCKET=ssassu-photos
+   R2_BUCKET=ssassu-blog
    ```
 
-5. **boto3 설치**: `pip install boto3`
-6. **사이트 설정**: `assets/js/gallery.js` 에서
+5. **사이트 설정**: `assets/js/gallery.js` 에서
 
    ```js
    USE_CDN: true,
    CDN_BASE_URL: "https://img.ssassu.com/",
    ```
 
-7. **연결 확인**: `python tools/r2.py --check`
+6. **연결 확인**: `python tools/r2.py --check` (따로 설치할 것 없음 — t8 처럼 S3 서명을 직접 합니다)
 
 그다음부터는 `prepare_photo.py`, `new_work.py` 가 알아서 올립니다. 올리다 실패한 사진은 `python tools/r2.py` 로 다시 올리면
 아직 없는 것만 올라갑니다. `node tools/build.mjs` 는 글에 쓰인 R2 사진이 실제로 올라가 있는지도 확인합니다.

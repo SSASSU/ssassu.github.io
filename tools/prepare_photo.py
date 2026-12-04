@@ -10,7 +10,7 @@
 결과:   gallery.js 에서 CDN(R2)을 켰으면 r2/gallery/ 에 저장하고 R2 에 올립니다 (tools/r2.py).
         꺼져 있으면 assets/images/gallery/ 에 저장합니다.
         "사진"에 한 장으로 걸 때 gallery.js 에 붙여 넣을 줄과, 글 본문·표지에 쓸 코드를 출력합니다.
-필요한 것: Pillow (pip install Pillow), R2 에 올릴 때는 boto3 (pip install boto3)
+필요한 것: Pillow (pip install Pillow)
 """
 import argparse
 import datetime
