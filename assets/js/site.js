@@ -87,7 +87,7 @@
 
   function formatDate(iso) {
     const d = parseDate(iso);
-    return `${d.getFullYear()}. ${String(d.getMonth() + 1).padStart(2, "0")}. ${String(d.getDate()).padStart(2, "0")}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
   const WEEKDAYS = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
@@ -160,7 +160,7 @@
   function syncToggle(btn) {
     const dark = currentTheme() === "dark";
     btn.setAttribute("aria-pressed", String(dark));
-    btn.setAttribute("aria-label", dark ? "밝은 전시실로 전환" : "어두운 전시실로 전환");
+    btn.setAttribute("aria-label", dark ? "밝은 화면으로 전환" : "어두운 화면으로 전환");
     btn.querySelector(".theme-toggle-label").textContent = dark ? "Light" : "Dark";
   }
 
@@ -183,14 +183,15 @@
 
     const toggle = '<button class="theme-toggle" type="button"><span class="theme-toggle-dot" aria-hidden="true"></span><span class="theme-toggle-label">Dark</span></button>';
 
-    // 전체 메뉴 (시네마 스타일): 크게, 영어 이름 + 한글 이름 + 작품 수
+    // 전체 메뉴 (시네마 스타일): 번호 · 한글 이름 · 영어 이름(Light & Logs 의 말) · 글 수
     const all = collection();
     const counted = typeof POSTS !== "undefined";
-    const count = (key) => (counted ? `<sup>${all.filter((p) => key === "all" || p.type === key).length}</sup>` : "");
+    const count = (key) => (counted ? `<span class="menu-count">${String(all.filter((p) => key === "all" || p.type === key).length).padStart(2, "0")}</span>` : "");
+    let no = 0;
     const item = (href, en, ko, on, key) =>
-      `<li><a href="${esc(href)}"${on ? ' aria-current="page"' : ""}><span class="menu-en" lang="en">${esc(en)}${key ? count(key) : ""}</span><span class="menu-ko">${esc(ko)}</span></a></li>`;
+      `<li><a href="${esc(href)}"${on ? ' aria-current="page"' : ""}><span class="menu-no">${String(++no).padStart(2, "0")}</span><span class="menu-ko">${esc(ko)}</span><span class="menu-en" lang="en">${esc(en)}</span>${key ? count(key) : ""}</a></li>`;
     const menuItems = [
-      item(url("index.html"), "Index", "전체", active === "all" && isHomePage(), "all"),
+      item(url("index.html"), "All", "전체", active === "all" && isHomePage(), "all"),
       ...Object.entries(rooms()).map(([key, r]) => item(url("index.html?room=" + key), r.en || r.label, r.label, active === key, key)),
       item(url("about.html"), "About", "소개", active === "about"),
     ].join("");
@@ -379,8 +380,10 @@
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let ctl = null, paused = false, visible = true;
+    // 분류 화면(?room=)은 첫 화면 영상을 걷고 얇은 머리줄만 둔다 (style.css). 그동안 영상은 받지도 틀지도 않는다
+    const inRoom = () => document.documentElement.hasAttribute("data-room");
     const update = () => {
-      const idle = paused || !visible || document.hidden;
+      const idle = paused || !visible || document.hidden || inRoom();
       stage.classList.toggle("is-idle", idle); // 필름 입자도 함께 멈춘다
       if (!ctl) return;
       if (idle || still) ctl.pause(); // '동작 줄이기'면 움직이지 않는다
@@ -412,7 +415,15 @@
       const tall = SITE.heroVideoPortrait && matchMedia("(max-aspect-ratio: 3/4)").matches;
       const src = image(tall ? SITE.heroVideoPortrait : SITE.heroVideo); // R2 주소는 그대로, 저장소 경로는 사이트 주소로
       // 무거운 영상은 글꼴·사진을 다 받은 뒤에 받기 시작한다 (그동안은 첫 장면 그림)
-      const begin = () => { v.src = src; if (ctl) update(); };
+      let begun = false;
+      const begin = () => {
+        if (begun || inRoom()) return; // 분류 화면에서 전체로 돌아오면 그때 받는다 (아래 MutationObserver)
+        begun = true;
+        v.src = src;
+        if (ctl) update();
+      };
+      new MutationObserver(() => { if (document.readyState === "complete") begin(); update(); })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ["data-room"] });
       if (document.readyState === "complete") begin();
       else addEventListener("load", begin, { once: true });
       v.addEventListener("loadeddata", () => v.classList.add("is-ready"));
@@ -470,7 +481,7 @@
     const root = document.documentElement;
     const sync = () => {
       root.style.setProperty("--header-h", header.offsetHeight + "px");
-      header.classList.toggle("is-over-hero", band.getBoundingClientRect().bottom > header.offsetHeight + 1);
+      header.classList.toggle("is-over-hero", !inRoom() && band.getBoundingClientRect().bottom > header.offsetHeight + 1);
     };
     let queued = false;
     const later = () => {
@@ -482,6 +493,7 @@
     addEventListener("scroll", later, { passive: true });
     addEventListener("resize", later);
     if ("ResizeObserver" in window) new ResizeObserver(later).observe(header);
+    new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ["data-room"] }); // 분류 화면 ↔ 전체
   }
 
   // ── 부드러운 스크롤 (Lenis) ───────────────────────────

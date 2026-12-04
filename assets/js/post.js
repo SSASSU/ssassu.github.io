@@ -51,7 +51,7 @@
         파일명(<code>${esc(slug)}</code>)과 같은 slug로 항목을 추가하면 제목·날짜·태그가 여기에 표시됩니다.</p>`;
     }
 
-    const roomLink = `<a class="post-room" href="${esc(url("index.html?room=" + type))}">${esc(room.label)}<span aria-hidden="true"> — </span>${esc(room.en)}</a>`;
+    const roomLink = `<a class="post-room" href="${esc(url("index.html?room=" + type))}"><span aria-hidden="true">~/</span>${esc((room.en || type).toLowerCase())}<span class="post-room-ko">${esc(room.label)}</span></a>`;
     const tags = (meta.tags || []).length
       ? `<ul class="post-tags">${meta.tags
           .map((t) => `<li><a href="${esc(url("index.html?tag=" + encodeURIComponent(t)))}">#${esc(t)}</a></li>`)
@@ -67,8 +67,8 @@
       return `
         ${roomLink}
         <div class="diary-date" aria-label="${esc(formatDate(meta.date))} ${WEEKDAYS[d.getDay()]}">
-          <span class="diary-day">${d.getDate()}</span>
-          <span class="diary-month">${d.getFullYear()}. ${String(d.getMonth() + 1).padStart(2, "0")}<br />${WEEKDAYS[d.getDay()]}</span>
+          <span class="diary-day">${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}</span>
+          <span class="diary-month">${d.getFullYear()}<br />${WEEKDAYS[d.getDay()]}</span>
         </div>
         <h1 class="post-title">${esc(meta.title)}</h1>
         ${extras ? `<p class="diary-extras">${extras}</p>` : ""}
@@ -189,9 +189,9 @@
       ? `<a class="pager-link ${cls}" href="${esc(p.href)}"><span>${label}</span><strong>${esc(p.title)}</strong></a>`
       : `<span class="pager-link ${cls} is-empty"></span>`;
     target.innerHTML = `
-      ${link(older, "이전 작품", "pager-prev")}
+      ${link(older, "이전 글", "pager-prev")}
       <a class="pager-home" href="${esc(url("index.html?room=" + type))}">${esc(room.label)} 전체 보기</a>
-      ${link(newer, "다음 작품", "pager-next")}`;
+      ${link(newer, "다음 글", "pager-next")}`;
   }
 
   renderHeader();

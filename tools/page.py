@@ -91,7 +91,7 @@ def head(title, desc, root="../", extra="", path=""):
   <link rel="icon" href="{root}assets/images/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="{root}assets/images/apple-touch-icon.png" />
   <meta name="theme-color" content="#0b0e0f" />
-  <link rel="preload" href="{root}assets/fonts/instrument-serif/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="{root}assets/fonts/exo-2/exo-2-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="{root}assets/fonts/fonts.css" />
   <link rel="stylesheet" href="{root}assets/css/style.css" />
   <script src="{root}assets/js/theme-init.js"></script>

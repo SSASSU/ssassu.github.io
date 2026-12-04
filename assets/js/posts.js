@@ -11,10 +11,10 @@
 
 // 분류(글 종류). 메뉴와 첫 화면 탭이 이 순서를 따릅니다.
 const ROOMS = {
-  works: { label: "작업", en: "Making", intro: "무언가를 만들며 적어 둔 작업 일지." },
-  photo: { label: "사진", en: "Photography", intro: "사진으로 담은 순간들." },
-  tech:  { label: "기술", en: "Engineering", intro: "배우고, 부딪히고, 해결한 기록." },
-  diary: { label: "일기", en: "Journal", intro: "하루의 온도를 남겨 둔 페이지." },
+  works: { label: "작업", en: "Builds", intro: "만든 것, 그리고 만든 과정." },
+  photo: { label: "사진", en: "Light", intro: "찍은 것들." },
+  tech:  { label: "기술", en: "Logs", intro: "부딪히고 해결한 것의 기록." },
+  diary: { label: "일기", en: "Days", intro: "그날그날 남긴 것." },
 };
 
 const POSTS = [

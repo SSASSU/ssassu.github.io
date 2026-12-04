@@ -194,7 +194,10 @@ node tools/build.mjs
   - `heroImage`: 영상의 첫 장면(webp). 영상이 오기 전, 그리고 '동작 줄이기'나 데이터 절약 모드를 켠 사람에게는 이 그림만 보입니다.
   - 반복할 때 끝과 처음이 튀면 끝 1초를 처음 1초와 겹쳐(ffmpeg `xfade`) 이어 붙입니다. `wave-1` 이 그렇게 만든 것입니다.
 - 영상 대신 사진 한 장만 쓰려면 `heroVideo` 를 비우고 `SITE.heroImage` 에만 적습니다(아주 천천히 다가가는 효과).
-- 제목 글꼴은 Instrument Serif(SIL OFL, `assets/fonts/instrument-serif/`), 한글은 Pretendard 입니다.
+- 글꼴은 셋만 씁니다 (모두 SIL OFL, `assets/fonts/`): 로고·첫 화면 제목은 **Exo 2** 기울인 꼴(SSASSU 각인과 같은 글꼴), 한글은 **IBM Plex Sans KR**, 번호·날짜·경로는 **IBM Plex Mono**.
+- 포인트 색은 로고 번개의 노랑(`--volt`) 하나입니다. 잡지·전시 말투(대문자 넓은 자간, "No. 01", 명조 일기장)는 쓰지 않습니다.
+- 분류의 영어 이름은 첫 화면 제목 "Light & Logs"에 맞춰 사진 **Light**, 기술 **Logs**, 작업 **Builds**, 일기 **Days** 입니다 (`posts.js`의 `ROOMS`). 글 머리말은 `~/logs 기술`, 목록 번호는 `LOG.006`, 날짜는 `2026-12-04`.
+- 분류 화면(`?room=`)은 첫 화면 영상·큰 제목 없이 머리말 아래 얇은 줄 하나만 둡니다. 영상도 받지 않습니다.
 - 오른쪽 위 **Menu** 를 누르면 화면 가득 큰 메뉴가 열립니다. 밝기 전환, RSS, GitHub 도 여기 있습니다. Esc 로 닫고, 열려 있는 동안 뒤 화면에는 초점이 가지 않습니다.
 - 시네마는 처음에 늘 어두운 화면으로 열리고, 메뉴에서 밝게 바꾸면 이 브라우저에 기억됩니다 (첫 화면 장면은 밝게 해도 어둡게 둡니다).
 
@@ -276,7 +279,7 @@ Warm Salon / White Cube / Luminous 스타일에서는 메뉴 뒤에 CSS 로 그�
   인라인 스크립트도 없습니다. 댓글·통계 같은 외부 서비스를 붙이려면 그 주소를 CSP에 추가해야 합니다
   (`tools/page.py` 의 `CSP` 와 각 HTML 파일).
 - 화면에 넣는 텍스트는 모두 이스케이프(`Site.esc`)를 거칩니다. 새 기능을 만들 때도 같은 함수를 쓰세요.
-- 폰트(Pretendard Variable, Noto Serif KR, OFL)는 사이트에 직접 포함되어 있어 외부 폰트 서버로 요청하지 않습니다.
+- 폰트(Exo 2, IBM Plex Sans KR, IBM Plex Mono 등, OFL)는 사이트에 직접 포함되어 있어 외부 폰트 서버로 요청하지 않습니다.
 - 저장소와 커밋 히스토리는 전부 공개입니다. 비밀번호, API 키, 개인정보는 커밋하지 마세요.
   R2 설정 파일 `.r2.env` 와 사진 사본 폴더 `r2/` 는 `.gitignore` 에 들어 있습니다.
 - R2 의 사진은 `img-src https:` 로 허용되어 CSP 를 바꿀 필요가 없습니다. 영상은 `media-src` 에 이 사이트와 `https://img.ssassu.com` 만 허용되어 있습니다.
