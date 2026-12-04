@@ -2417,8 +2417,10 @@ html.is-menu-open[data-style="cinema"] .site-mark::before {
 
 .site-cta {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 9px;
+  white-space: nowrap;
   padding: 9px 15px;
   border-radius: 3px;
   background: var(--accent);
@@ -2443,8 +2445,10 @@ html.is-menu-open[data-style="cinema"] .site-mark::before {
 
 .menu-toggle {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 12px;
+  white-space: nowrap;
   min-height: 40px;
   padding: 0;
   border: 0;
@@ -3128,4 +3132,30 @@ html.is-menu-open .site-header .brand-pair > .is-for-dark {
   width: clamp(200px, 34vw, 340px);
   height: auto;
   margin: 0 auto;
+}
+
+/* 아주 좁은 휴대폰(375px 미만): 로고를 조금 줄이고 Menu 글자는 화면에서만 숨겨(아이콘만) 한 줄에 */
+@media (max-width: 374px) {
+  [data-style="cinema"] .site-title.has-logo {
+    --logo-h: 32px;
+    gap: 8px;
+  }
+
+  [data-style="cinema"] .site-actions {
+    gap: 14px;
+  }
+
+  [data-style="cinema"] .menu-toggle {
+    min-width: 44px; /* 아이콘만 남아도 누르기 쉽게 */
+    justify-content: flex-end;
+  }
+
+  [data-style="cinema"] .menu-toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
