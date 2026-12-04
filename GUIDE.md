@@ -132,6 +132,8 @@ node tools/build.mjs
 | 디자인 스타일 | `assets/js/theme-init.js` 의 `STYLE` |
 | 사진 저장 위치 (저장소 / Cloudflare R2) | `assets/js/gallery.js` 의 `GALLERY_CONFIG` |
 | 색, 여백, 글꼴 | `assets/css/style.css` 맨 위 디자인 토큰 |
+| 로고, 퍼스나콘 | 파일은 `assets/images/brand/`, 경로는 `assets/js/site.js` 의 `SITE.logo`, `SITE.avatar` (아래 '로고와 퍼스나콘') |
+| 브라우저 탭 아이콘 | `assets/images/favicon.svg`, 아이폰 홈 화면용 `assets/images/apple-touch-icon.png` (180×180) |
 | 첫 화면 배경 (밤바다 / 내 영상 / 내 사진) | `assets/js/site.js` 의 `SITE.heroVideo`, `SITE.heroImage` (둘 다 비우면 밤바다) |
 | 첫 화면 바다 켜기/끄기 | `assets/js/site.js` 의 `SITE.sea` (페이지 하나만 끄려면 `<body data-no-horizon>`) |
 | 부드러운 스크롤 켜기/끄기, 미끄러지는 정도 | `assets/js/site.js` 의 `SITE.smoothScroll`, `smoothScroll()` 안 `lerp` |
@@ -185,6 +187,26 @@ node tools/build.mjs
 - 제목 글꼴은 Instrument Serif(SIL OFL, `assets/fonts/instrument-serif/`), 한글은 Pretendard 입니다.
 - 오른쪽 위 **Menu** 를 누르면 화면 가득 큰 메뉴가 열립니다. 밝기 전환, RSS, GitHub 도 여기 있습니다. Esc 로 닫고, 열려 있는 동안 뒤 화면에는 초점이 가지 않습니다.
 - 시네마는 처음에 늘 어두운 화면으로 열리고, 메뉴에서 밝게 바꾸면 이 브라우저에 기억됩니다 (첫 화면 장면은 밝게 해도 어둡게 둡니다).
+
+### 로고와 퍼스나콘
+
+파일을 `assets/images/brand/` 에 넣고 `assets/js/site.js` 맨 위 `SITE` 에 경로를 적으면 바로 나옵니다. 비워 두면 지금처럼 S 마크만 나옵니다.
+
+```js
+logo: "assets/images/brand/logo.svg",
+logoColor: false,
+avatar: "assets/images/brand/avatar.png",
+avatarPixel: true,
+```
+
+- **로고** (`logo`): 머리말 왼쪽 S 마크 자리에 들어갑니다. SVG(투명 배경)가 가장 깔끔하고, PNG 도 됩니다.
+  - `logoColor: false`(기본)면 한 가지 색 로고로 보고 그림 모양대로 글자색을 칠합니다. 어두운 첫 화면에서는 크림색, 밝은 테마에서는 먹색이 되어 어디서나 보입니다. 로고 원래 색을 그대로 쓰려면 `true`.
+  - 가로로 긴 글자 로고(가로가 세로의 2.2배 이상)면 로고가 이름을 대신하고 옆의 `SSASSU` 글자는 숨깁니다(화면 읽기 프로그램에는 남습니다).
+- **퍼스나콘** (`avatar`): 이름 옆에 작게 나옵니다. 모든 페이지 꼬리말의 `© SSASSU` 옆, 글 끝 오른쪽 아래 서명, 그리고 소개 페이지 맨 위에 크게.
+  - 도트로 찍은 작은 그림이면 `avatarPixel: true`(기본). 1배, 2배처럼 정수 배로만 키워서 칸이 고르고 또렷합니다. 사진이나 매끈한 그림이면 `false`.
+  - 투명 배경 PNG 를 권합니다. 어두운 화면이 기본이라 검은 테두리만 있는 그림은 잘 안 보일 수 있습니다.
+- 파일 이름이 틀리거나 파일이 없으면 로고는 S 마크로 돌아가고, 퍼스나콘은 그냥 나오지 않습니다.
+- 브라우저 탭 아이콘은 머리말과 같은 S 마크입니다(브라우저가 어두우면 색이 뒤집힙니다). 로고로 바꾸려면 `assets/images/favicon.svg` 를 로고 SVG 로 바꾸고, 아이폰 홈 화면용 `apple-touch-icon.png`(180×180, 투명 없이)도 함께 바꿉니다.
 
 ### 메뉴 뒤 바다 (다른 스타일)
 

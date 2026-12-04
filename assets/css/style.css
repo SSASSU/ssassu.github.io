@@ -9,6 +9,7 @@
    6. 기술 글 / 7. 사진 글 / 8. 일기 글
    9. 소개, 404, 기타
    10. 시네마 스타일 (기본): 첫 화면 밤바다, 전체 메뉴, 액자 없는 전시
+   11. 로고·퍼스나콘 (site.js 의 SITE.logo, SITE.avatar 를 채우면 나온다)
    스타일은 assets/js/theme-init.js 의 STYLE 값으로 고릅니다.
    ═══════════════════════════════════════════════════════════════ */
 
@@ -2956,4 +2957,129 @@ html.is-menu-open[data-style="cinema"] .site-cta {
     opacity: 1;
     transform: none;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   11. 로고·퍼스나콘 (site.js 의 SITE.logo, SITE.avatar)
+   ───────────────────────────────────────────────────────────────
+   · 로고: 머리말 마크 자리. 한 가지 색 로고는 그림 모양대로 글자색을 칠해서
+     어두운 첫 화면에서는 크림색, 밝은 테마에서는 먹색이 된다 (logoColor: true 면 원래 색).
+   · 퍼스나콘: 이름 옆에 작게(꼬리말, 글 끝 서명), 소개 페이지에 크게.
+     도트 그림은 또렷하게 (image-rendering: pixelated), 크기는 site.js 가 정수 배로 맞춘다.
+   ═══════════════════════════════════════════════════════════════ */
+
+.site-title.has-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.site-logo {
+  display: block;
+  flex: none;
+  height: var(--logo-h, 28px);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+
+.site-logo.is-ready {
+  opacity: 1;
+}
+
+.site-logo img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 168px;
+  object-fit: contain;
+}
+
+.site-logo--mono {
+  background: currentColor;
+  -webkit-mask: var(--logo) center / contain no-repeat;
+  mask: var(--logo) center / contain no-repeat;
+}
+
+.site-logo--mono img {
+  opacity: 0; /* 자리만 잡고, 보이는 건 위의 칠 */
+}
+
+/* 가로로 긴 글자 로고: 로고가 이름을 대신한다 (이름 글자는 화면 읽기 프로그램에만) */
+.site-title.is-wordmark {
+  --logo-h: 24px;
+}
+
+.site-title.is-wordmark .site-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.persona {
+  --persona-h: 20px;
+  display: inline-block;
+  flex: none;
+  height: var(--persona-h);
+  width: auto;
+  vertical-align: middle;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+
+.persona.is-ready {
+  opacity: 1;
+}
+
+.persona--pixel {
+  image-rendering: pixelated;
+}
+
+.persona--pixel.is-shrunk {
+  image-rendering: auto;
+}
+
+.site-footer-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 글 끝 서명: 오른쪽 아래에 퍼스나콘과 이름 */
+.post-sign {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: clamp(48px, 7vw, 80px) 0 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+}
+
+.post-sign + .pager {
+  margin-top: 28px;
+}
+
+.persona--sign {
+  --persona-h: 30px;
+}
+
+.about-persona {
+  margin-bottom: clamp(24px, 4vw, 36px);
+  line-height: 0;
+}
+
+.persona--large {
+  --persona-h: 112px;
+}
+
+[data-style="cinema"] .post-sign span {
+  font-family: var(--font-cine);
+  font-size: 1.25rem;
+  font-style: italic;
+  letter-spacing: 0;
+  color: var(--ink);
 }

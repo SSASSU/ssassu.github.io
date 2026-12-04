@@ -10,6 +10,11 @@
     headline: "만들고, 찍고, 기록합니다",
     tagline: "손으로 만든 것과 사진으로 담은 순간을 남깁니다.",
     github: "https://github.com/SSASSU",
+    // 로고와 퍼스나콘: 파일을 assets/images/brand/ 에 넣고 경로를 적는다. 비워 두면 지금처럼 S 마크만 나온다.
+    logo: "", // 예: "assets/images/brand/logo.svg" — 머리말 왼쪽 마크 자리. 가로로 긴 글자 로고면 옆의 이름 글자는 숨긴다
+    logoColor: false, // false: 한 가지 색 로고로 보고 글자색으로 칠한다 (어두운 첫 화면·밝은 테마 어디서나 보이게). true: 로고 원래 색 그대로
+    avatar: "", // 예: "assets/images/brand/avatar.png" — 퍼스나콘. 이름 옆(꼬리말·글 끝 서명)과 소개 페이지에 나온다
+    avatarPixel: true, // 도트로 찍은 작은 그림이면 true: 정수 배로만 키워 또렷하게 (사진·그림이면 false)
     sea: true, // 첫 화면 뒤 움직이는 바다 (false 면 끔, 페이지 하나만 끄려면 <body data-no-horizon>)
     // 시네마 스타일 첫 화면 배경. 둘 다 비워 두면 밤바다를 화면에서 바로 그린다 (영상 파일 없이).
     heroVideo: "", // 예: "assets/video/hero.mp4" — 소리 없는 짧은 반복 영상 (저장소 안 파일만, 10MB 이하 권장)
@@ -160,7 +165,7 @@
     header.outerHTML = `
       <header class="site-header">
         <div class="site-header-inner">
-          <a class="site-title" href="${esc(url("index.html"))}"><span class="site-mark" aria-hidden="true"></span><span class="site-name">${esc(SITE.title)}</span></a>
+          <a class="site-title${SITE.logo ? " has-logo" : ""}" href="${esc(url("index.html"))}">${markHTML()}<span class="site-name">${esc(SITE.title)}</span></a>
           <nav class="site-nav" aria-label="주 메뉴">
             ${roomLinks}
             <a href="${esc(url("about.html"))}"${active === "about" ? ' aria-current="page"' : ""}>소개</a>
@@ -456,13 +461,93 @@
     document.head.appendChild(script);
   }
 
+  // ── 로고·퍼스나콘 ─────────────────────────────────────
+  //   SITE.logo   머리말 마크 자리. 한 가지 색 로고는 그림 모양대로 글자색을 칠한다(mask).
+  //               그 안의 투명한 <img> 가 원래 비율대로 자리를 잡아 준다.
+  //   SITE.avatar 퍼스나콘. 이름 옆에 작게, 소개 페이지에 크게. 도트 그림은 정수 배로만 키운다.
+  function markHTML() {
+    if (!SITE.logo) return '<span class="site-mark" aria-hidden="true"></span>';
+    const img = `<img src="${esc(image(SITE.logo))}" alt="" decoding="async" />`;
+    return SITE.logoColor
+      ? `<span class="site-logo" aria-hidden="true">${img}</span>`
+      : `<span class="site-logo site-logo--mono" aria-hidden="true">${img}</span>`;
+  }
+
+  function fitLogo() {
+    const box = document.querySelector(".site-logo");
+    if (!box) return;
+    const img = box.querySelector("img");
+    const title = box.closest(".site-title");
+    if (box.classList.contains("site-logo--mono")) box.style.setProperty("--logo", `url(${JSON.stringify(img.src)})`);
+    const done = () => {
+      // 가로로 긴 글자 로고면 옆의 이름 글자는 화면에서만 숨긴다 (링크 이름으로는 남는다)
+      const r = img.getBoundingClientRect();
+      const ratio = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : r.width / (r.height || 1);
+      title.classList.toggle("is-wordmark", ratio >= 2.2);
+      box.classList.add("is-ready");
+    };
+    const fail = () => {
+      // 파일이 없으면 원래 S 마크로 돌아간다
+      box.outerHTML = '<span class="site-mark" aria-hidden="true"></span>';
+      title.classList.remove("has-logo", "is-wordmark");
+    };
+    if (img.complete) (img.naturalWidth ? done : fail)();
+    else {
+      img.addEventListener("load", done, { once: true });
+      img.addEventListener("error", fail, { once: true });
+    }
+  }
+
+  // 퍼스나콘 <img>. 보여 줄 높이는 CSS 의 --persona-h, 실제 크기는 그림이 오면 sizePersona 가 맞춘다.
+  function persona(cls) {
+    if (!SITE.avatar) return "";
+    return `<img class="persona${SITE.avatarPixel ? " persona--pixel" : ""}${cls ? " " + cls : ""}" src="${esc(image(SITE.avatar))}" alt="" decoding="async" />`;
+  }
+
+  function sizePersona(img) {
+    const fit = () => {
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !nh) return img.classList.add("is-ready"); // 크기 정보가 없는 SVG 는 CSS 높이 그대로
+      const target = parseFloat(getComputedStyle(img).getPropertyValue("--persona-h")) || 20;
+      // 도트 그림: 목표 높이보다 작으면 정수 배로만 키워 칸이 고르게. 크면 그냥 줄인다.
+      const k = SITE.avatarPixel && nh <= target ? Math.max(1, Math.round(target / nh)) : target / nh;
+      img.style.setProperty("height", `${Math.round(nh * k)}px`);
+      img.style.setProperty("width", `${Math.round(nw * k)}px`);
+      img.classList.toggle("is-shrunk", k < 1);
+      img.classList.add("is-ready");
+    };
+    const gone = () => (img.closest("[data-persona], .post-sign") || img).remove();
+    if (img.complete) (img.naturalWidth ? fit : gone)();
+    else {
+      img.addEventListener("load", fit, { once: true });
+      img.addEventListener("error", gone, { once: true });
+    }
+  }
+
+  function renderPersonas() {
+    // 소개 페이지의 큰 퍼스나콘 자리 (<div data-persona hidden>)
+    document.querySelectorAll("[data-persona]").forEach((slot) => {
+      if (!SITE.avatar) return slot.remove();
+      slot.innerHTML = persona("persona--large");
+      const img = slot.querySelector("img");
+      img.alt = `${SITE.title} 퍼스나콘`;
+      slot.hidden = false;
+    });
+    // 글 끝 서명: 퍼스나콘 + 이름 (다른 글 보기 바로 위)
+    const pager = document.querySelector("[data-post] [data-post-pager]");
+    if (SITE.avatar && pager) {
+      pager.insertAdjacentHTML("beforebegin", `<p class="post-sign">${persona("persona--sign")}<span>${esc(SITE.title)}</span></p>`);
+    }
+    document.querySelectorAll("img.persona").forEach(sizePersona);
+  }
+
   function renderFooter() {
     const footer = document.querySelector("[data-site-footer]");
     if (!footer) return;
     footer.outerHTML = `
       <footer class="site-footer">
         <div class="site-footer-inner">
-          <span>© ${new Date().getFullYear()} ${esc(SITE.title)}</span>
+          <span class="site-footer-sign">© ${new Date().getFullYear()} ${persona("persona--footer")}${esc(SITE.title)}</span>
           <span class="site-footer-links">
             <a href="${esc(url("feed.xml"))}">RSS</a>
             ${SITE.github ? `<a href="${esc(SITE.github)}" rel="noopener">GitHub</a>` : ""}
@@ -702,8 +787,10 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     renderHeader();
+    fitLogo();
     renderHorizon();
     renderFooter();
+    renderPersonas();
     prepareFigures();
     smoothScroll();
   });

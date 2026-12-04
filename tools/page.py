@@ -63,6 +63,7 @@ def head(title, desc, root="../", extra=""):
   <title>{escape(full)}</title>
   <meta name="description" content="{escape(desc)}" />{extra}
   <link rel="icon" href="{root}assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="{root}assets/images/apple-touch-icon.png" />
   <link rel="stylesheet" href="{root}assets/fonts/fonts.css" />
   <link rel="stylesheet" href="{root}assets/css/style.css" />
   <script src="{root}assets/js/theme-init.js"></script>
