@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>[테스트] 블로그 사진을 Cloudflare R2에 두기 · SSASSU</title>
+  <meta name="description" content="GitHub 저장소 대신 R2에 사진을 두고 img.ssassu.com으로 내보내기" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="SSASSU" />
+  <meta property="og:title" content="[테스트] 블로그 사진을 Cloudflare R2에 두기 · SSASSU" />
+  <meta property="og:description" content="GitHub 저장소 대신 R2에 사진을 두고 img.ssassu.com으로 내보내기" />
+  <meta property="og:image" content="https://blog.ssassu.com/assets/images/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="SSASSU 로고: 번개 꼬리 쥐가 든 육각 배지" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png" />
+  <link rel="stylesheet" href="../assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <script src="../assets/js/theme-init.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <div data-site-header></div>
+
+  <main id="main">
+    <article class="post post--tech" data-post data-type="tech">
+      <header class="post-header" data-post-header></header>
+      <div class="post-layout">
+      <nav class="toc" data-post-toc aria-label="목차"></nav>
+      <div class="post-body article-body">
+                <div class="callout warn">
+                  <span class="callout-title">테스트</span>
+                  <p>글이 화면에 어떻게 나오는지 보려고 올린 테스트 글이다. 확인이 끝나면 내린다.</p>
+                </div>
+
+                <h2>개요</h2>
+                <p>
+                  블로그 사진을 GitHub 저장소에 그대로 넣고 있었는데, 고화질 사진은 한 장에 1~3MB라 금방 무거워진다.
+                  저장소에 한 번 넣은 파일은 지워도 기록에 남는다. 그래서 사진은 Cloudflare R2에 두고
+                  <code>img.ssassu.com</code> 주소로 내보내도록 바꿨다. 순서는 아래와 같다.
+                </p>
+
+                <h2>왜 R2인가</h2>
+                <p>GitHub Pages는 정적 사이트를 올리기에는 좋지만 사진 창고로 쓰기에는 맞지 않는다.</p>
+                <table>
+                  <thead><tr><th>항목</th><th>GitHub 저장소</th><th>Cloudflare R2</th></tr></thead>
+                  <tbody>
+                    <tr><td>용량</td><td>저장소 1GB 권장</td><td>버킷에 따로 쌓인다</td></tr>
+                    <tr><td>지운 사진</td><td>기록에 계속 남는다</td><td>지우면 사라진다</td></tr>
+                    <tr><td>트래픽</td><td>월 100GB 정도 (소프트 한도)</td><td>나가는 트래픽 요금 없음</td></tr>
+                    <tr><td>캐시</td><td>GitHub CDN</td><td>Cloudflare 캐시</td></tr>
+                  </tbody>
+                </table>
+
+                <h2>버킷과 주소 만들기</h2>
+                <p>
+                  가지고 있던 Cloudflare 토큰에는 R2 권한이 없었다. 대신 API 토큰을 만들 수 있는 권한이 있어서,
+                  필요한 권한만 가진 임시 토큰을 하루짜리로 만들어 쓰고 끝난 뒤 바로 지웠다.
+                </p>
+
+                <h3>[임시 토큰 만들기]</h3>
+                <pre><code class="language-bash">curl -X POST "https://api.cloudflare.com/client/v4/user/tokens" \
+  -H "Authorization: Bearer &lt;토큰 만들기 권한이 있는 토큰&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "ssassu-blog setup (temporary)",
+    "expires_on": "2026-12-05T09:00:00Z",
+    "policies": [{
+      "effect": "allow",
+      "resources": { "com.cloudflare.api.account.&lt;계정 ID&gt;": "*" },
+      "permission_groups": [{ "id": "&lt;Workers R2 Storage Write 의 ID&gt;" }]
+    }]
+  }'</code></pre>
+
+                <h3>[버킷 만들기]</h3>
+                <pre><code class="language-bash">curl -X POST "https://api.cloudflare.com/client/v4/accounts/&lt;계정 ID&gt;/r2/buckets" \
+  -H "Authorization: Bearer &lt;임시 토큰&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "ssassu-blog", "locationHint": "apac"}'</code></pre>
+
+                <h3>[주소 연결]</h3>
+                <pre><code class="language-bash">curl -X POST "https://api.cloudflare.com/client/v4/accounts/&lt;계정 ID&gt;/r2/buckets/ssassu-blog/domains/custom" \
+  -H "Authorization: Bearer &lt;임시 토큰&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{"domain": "img.ssassu.com", "zoneId": "&lt;zone ID&gt;", "enabled": true, "minTLS": "1.2"}'</code></pre>
+                <p>연결하면 DNS 레코드는 Cloudflare가 알아서 만든다. 처음 몇십 초는 403이 나오다가 인증서가 준비되면 200이 나온다.</p>
+
+                <div class="callout tip">
+                  <span class="callout-title">TIP</span>
+                  <p><code>r2.dev</code> 주소는 속도 제한이 있어서 시험용으로만 쓴다. 실제로는 자기 도메인을 연결한다.</p>
+                </div>
+
+                <h2>업로드 키 만들기</h2>
+                <p>업로드에 쓸 키는 이 버킷의 파일만 읽고 쓸 수 있게 따로 만든다. 키가 새도 다른 버킷은 안전하다.</p>
+
+                <h3>[버킷 전용 토큰]</h3>
+                <pre><code class="language-json">{
+  "name": "ssassu-blog R2 upload",
+  "policies": [{
+    "effect": "allow",
+    "resources": { "com.cloudflare.edge.r2.bucket.&lt;계정 ID&gt;_default_ssassu-blog": "*" },
+    "permission_groups": [{ "id": "&lt;Workers R2 Storage Bucket Item Write 의 ID&gt;" }]
+  }]
+}</code></pre>
+                <p>R2는 S3와 같은 방식으로 접속한다. 이때 Access Key ID는 토큰의 ID이고, Secret Access Key는 토큰 값의 SHA-256이다.</p>
+
+                <h3>[S3 키 만들기]</h3>
+                <pre><code class="language-python">import hashlib
+
+access_key_id = token["id"]
+secret_access_key = hashlib.sha256(token["value"].encode()).hexdigest()</code></pre>
+
+                <div class="callout warn">
+                  <span class="callout-title">주의</span>
+                  <p>토큰 값은 만들 때 한 번만 보여 준다. 바로 <code>.r2.env</code>에 적고, 이 파일은 <code>.gitignore</code>에 넣는다.</p>
+                </div>
+
+                <h3>[.r2.env]</h3>
+                <pre><code>R2_ACCOUNT_ID=&lt;계정 ID&gt;
+R2_ACCESS_KEY_ID=&lt;토큰 ID&gt;
+R2_SECRET_ACCESS_KEY=&lt;토큰 값의 SHA-256&gt;
+R2_BUCKET=ssassu-blog</code></pre>
+
+                <h3>[연결 확인]</h3>
+                <pre><code class="language-bash">python tools/r2.py --check</code></pre>
+
+                <h2>사이트 설정</h2>
+                <p><code>gallery.js</code>에서 CDN을 켜면 <code>assets/images/</code> 아래 사진 주소가 <code>img.ssassu.com</code>으로 바뀐다.</p>
+                <pre><code class="language-js">const GALLERY_CONFIG = {
+  USE_CDN: true,
+  CDN_BASE_URL: "https://img.ssassu.com/",
+  LOCAL_BASE_URL: "assets/images/gallery/",
+};</code></pre>
+                <p>
+                  그런데 켜고 보니 로고까지 R2 주소로 바뀌었다. 로고는 저장소에 있고 R2에는 없으니 그대로 두면 로고가 사라진다.
+                  사진 도구가 R2에 올리는 폴더는 <code>gallery/</code>와 <code>works/</code>뿐이라 그 두 곳만 바꾸도록 고쳤다.
+                </p>
+
+                <h3>[site.js]</h3>
+                <pre><code class="language-js">const CDN_DIRS = ["assets/images/gallery/", "assets/images/works/"];
+
+function image(path) {
+  const clean = path.replace(/^\/+/, "");
+  const cfg = galleryConfig();
+  if (cfg.USE_CDN &amp;&amp; cfg.CDN_BASE_URL &amp;&amp; CDN_DIRS.some((dir) =&gt; clean.startsWith(dir))) {
+    return cfg.CDN_BASE_URL.replace(/\/?$/, "/") + clean.slice("assets/images/".length);
+  }
+  return url(clean);
+}</code></pre>
+
+                <h2>사진 올리기</h2>
+                <p>이제 사진은 변환 도구 하나로 끝난다.</p>
+                <pre><code class="language-bash">python tools/prepare_photo.py DSC00977-1.jpg</code></pre>
+                <ol>
+                  <li>회전 정보를 픽셀에 반영한다.</li>
+                  <li>위치 정보를 포함한 메타데이터를 지운다.</li>
+                  <li>화면용(긴 변 1600px)과 고화질(긴 변 3840px) WebP를 만든다.</li>
+                  <li>R2에 올린다.</li>
+                  <li><code>gallery.js</code>에 붙일 줄을 출력한다. 찍은 날짜와 촬영 정보가 들어 있다.</li>
+                </ol>
+
+                <h3>[출력]</h3>
+                <pre><code>dsc00977-1.webp: 1175x1600 120 KB, 고화질 2820x3840 3036 KB
+
+R2 에 올리는 중…
+  올림: gallery/dsc00977-1.webp (120 KB)
+  올림: gallery/dsc00977-1-full.webp (3036 KB)
+  R2: 2개 올림, 0개는 이미 있음</code></pre>
+                <p>같은 이름으로 사진을 바꿔 올리면 캐시 때문에 30일 동안 예전 사진이 보일 수 있다. 고친 사진은 새 이름으로 올린다.</p>
+
+                <h2>확인</h2>
+                <table>
+                  <thead><tr><th>확인할 것</th><th>방법</th></tr></thead>
+                  <tbody>
+                    <tr><td>배포</td><td>GitHub Actions의 pages build and deployment 성공</td></tr>
+                    <tr><td>사진 주소</td><td><code>img.ssassu.com/gallery/...</code>가 200, 서버가 cloudflare</td></tr>
+                    <tr><td>저장소</td><td><code>assets/images/gallery</code>에 사진이 없어야 한다</td></tr>
+                  </tbody>
+                </table>
+
+                <h3>[사진 주소 확인]</h3>
+                <pre><code class="language-bash">curl -sI https://img.ssassu.com/gallery/dsc00977-1.webp | grep -i -E "^(HTTP|server|cf-cache-status)"</code></pre>
+                <p>적용 확인 후, 사진을 크게 열어 고화질로 바뀌는지 본다.</p>
+      </div>
+      </div>
+      <nav class="pager" data-post-pager aria-label="같은 분류의 다른 글"></nav>
+    </article>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="../assets/js/posts.js"></script>
+  <script src="../assets/js/works.js"></script>
+  <script src="../assets/js/gallery.js"></script>
+  <script src="../assets/js/site.js"></script>
+  <script src="../assets/js/post.js"></script>
+</body>
+</html>

@@ -18,4 +18,12 @@ const ROOMS = {
 };
 
 const POSTS = [
+  {
+    slug: "test-long-post",
+    type: "tech",
+    title: "[테스트] 블로그 사진을 Cloudflare R2에 두기",
+    date: "2026-12-04",
+    tags: ["테스트", "Cloudflare", "R2"],
+    excerpt: "GitHub 저장소 대신 R2에 사진을 두고 img.ssassu.com으로 내보내기",
+  },
 ];

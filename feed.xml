@@ -6,6 +6,17 @@
     <description>손으로 만든 것과 사진으로 담은 순간을 남깁니다.</description>
     <language>ko</language>
     <atom:link href="https://blog.ssassu.com/feed.xml" rel="self" type="application/rss+xml" />
-
+    <lastBuildDate>Fri, 04 Dec 2026 03:00:00 GMT</lastBuildDate>
+    <item>
+      <title>[테스트] 블로그 사진을 Cloudflare R2에 두기</title>
+      <link>https://blog.ssassu.com/posts/test-long-post.html</link>
+      <guid isPermaLink="true">https://blog.ssassu.com/posts/test-long-post.html</guid>
+      <pubDate>Fri, 04 Dec 2026 03:00:00 GMT</pubDate>
+      <description>GitHub 저장소 대신 R2에 사진을 두고 img.ssassu.com으로 내보내기</description>
+      <category>기술</category>
+      <category>테스트</category>
+      <category>Cloudflare</category>
+      <category>R2</category>
+    </item>
   </channel>
 </rss>
