@@ -6,7 +6,7 @@
 //    ?q=검색어                 제목·소개·태그 검색 ("#태그"도 가능)
 // ─────────────────────────────────────────────────────────────
 (function () {
-  const { esc, exifHtml, url, image, formatDate, parseDate, rooms, collection } = window.Site;
+  const { esc, url, image, formatDate, parseDate, rooms, collection } = window.Site;
 
   const el = {
     wall: document.getElementById("wall"),
@@ -121,13 +121,11 @@
       ? `href="${esc(p.href)}"`
       : `href="${esc(image(p.cover))}" data-lightbox${p.full ? ` data-full="${esc(image(p.full))}"` : ""} data-alt="${esc(p.title)}" data-caption="${esc([p.title, p.location, p.excerpt].filter(Boolean).join(" — "))}"${p.camera ? ` data-exif="${esc(p.camera)}"` : ""}`;
     const meta = p.kind === "work" && p.category ? `${esc(room.label)} · ${esc(p.category)}` : esc(room.label);
-    // 촬영 정보는 사진 바로 아래 오른쪽에
-    const exif = p.camera && p.cover ? `<p class="exif">${exifHtml(p.camera)}</p>` : "";
+    // 촬영 정보(data-exif)는 목록에는 내지 않고 크게 볼 때만 보인다
     return `
       <li class="work work--${esc(p.type)}${featured}">
         <a class="work-link" ${open}>
           <div class="frame"><div class="mat">${artwork(p)}</div></div>
-          ${exif}
           <div class="label">
             <span class="label-no">No. ${number}</span>
             <h2 class="label-title">${esc(p.title)}</h2>

@@ -1306,25 +1306,6 @@ main {
   text-transform: var(--label-case);
 }
 
-/* 촬영 정보: 사진 바로 아래 오른쪽. 장비 한 줄, 설정 한 줄 (site.js 의 exifHtml) */
-.exif,
-.lightbox-exif {
-  display: grid;
-  justify-items: end;
-  gap: 2px;
-  font-family: var(--font-sans);
-  font-weight: 400;
-  line-height: 1.45;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.exif {
-  margin: 10px 0 0;
-  color: var(--ink-soft);
-  font-size: 0.72rem;
-}
 
 /* ── 5. 글 공통 ─────────────────────────────────────────────── */
 
@@ -2068,11 +2049,21 @@ html.lenis body {
   display: none;
 }
 
+/* 크게 보기의 촬영 정보: 사진 오른쪽 끝에 맞춰 장비 한 줄, 설정 한 줄 (site.js 의 exifHtml) */
 .lightbox-exif {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
   max-width: 100%;
   margin: -6px 0 0;
   color: #bdb6ab;
+  font-family: var(--font-sans);
   font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .lightbox-exif[hidden] {

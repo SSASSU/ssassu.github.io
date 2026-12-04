@@ -2,7 +2,7 @@
 //  글 없이 거는 사진 ("사진"에 한 장씩 걸리고, 누르면 크게 보입니다)
 //  사진은 tools/prepare_photo.py 로 변환하면 붙여 넣을 줄을 출력해 줍니다.
 //  full(고화질), place, story, tags, camera 는 없어도 됩니다.
-//  camera(촬영 정보)는 사진 아래 오른쪽에 장비 한 줄, 설정 한 줄로 나옵니다.
+//  camera(촬영 정보)는 크게 볼 때 사진 아래 오른쪽에 장비 한 줄, 설정 한 줄로 나옵니다 (목록에는 안 나옴).
 //  { filename: "photo1.webp", full: "photo1-full.webp", title: "제목", place: "장소", date: "2026-12-04", story: "이야기",
 //    camera: "SONY ILCE-7M3 · FE 135mm F1.8 GM · 135mm · f/5.6 · 1/640s · ISO 100" },
 // ─────────────────────────────────────────────────────────────

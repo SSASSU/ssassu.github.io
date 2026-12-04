@@ -59,7 +59,7 @@
   }
 
   // 촬영 정보(prepare_photo.py 가 만든 "바디 · 렌즈 · 135mm · f/5.6 · 1/640s · ISO 100")를
-  // 장비 한 줄, 설정 한 줄로 나눈다. 사진 카드와 크게 보기에서 오른쪽 정렬로 쓴다.
+  // 장비 한 줄, 설정 한 줄로 나눈다. 크게 보기에서만 오른쪽 정렬로 쓴다 (목록 썸네일에는 내지 않는다).
   const EXIF_SETTING = /^(\d+(\.\d+)?mm|f\/[\d.]+|\d+(\/\d+)?(\.\d+)?s|ISO \d+)$/;
   function exifHtml(camera) {
     const parts = String(camera || "").split("·").map((s) => s.trim()).filter(Boolean);
