@@ -90,7 +90,7 @@ def post_page(type_, title, desc, body, root="../", extra=""):
     toc = '\n      <nav class="toc" data-post-toc aria-label="목차"></nav>' if type_ == "tech" else ""
     layout_open, layout_close = ('<div class="post-layout">', "</div>") if type_ == "tech" else ("", "")
     paper_open, paper_close = ('<div class="diary-paper">', "</div>") if type_ == "diary" else ("", "")
-    return head(title, desc, root, extra) + f'''
+    html = head(title, desc, root, extra) + f'''
   <main id="main">
     <article class="post post--{type_}" data-post data-type="{type_}">
       <header class="post-header" data-post-header></header>
@@ -103,6 +103,8 @@ def post_page(type_, title, desc, body, root="../", extra=""):
     </article>
   </main>
 ''' + foot(root, (*DATA_SCRIPTS, "site", "post"))
+    # 목차·레이아웃이 없는 글 종류에서 남는 빈 줄(공백만 있는 줄)을 지운다
+    return "\n".join(line.rstrip() for line in html.split("\n"))
 
 
 SIZES = {
