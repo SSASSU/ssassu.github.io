@@ -16,9 +16,9 @@
     logoDark: "assets/images/brand/ssassu-mark-dark.svg",
     logoColor: true, // 짝 없이 한 장만 쓸 때 false 면 한 가지 색 로고로 보고 그림 모양대로 글자색을 칠한다
     logoText: false, // 로고 그림 안에 이름 글자가 들어 있으면 true (옆의 이름 글자를 숨긴다)
-    avatar: "assets/images/brand/ssassu-mark-light.svg", // 퍼스나콘: 꼬리말 이름 옆, 글 끝 서명
-    avatarDark: "assets/images/brand/ssassu-mark-dark.svg",
-    profile: "assets/images/brand/ssassu-personacon-light.svg", // 소개 페이지 맨 위 큰 그림 (비우면 avatar)
+    avatar: "", // 이름 옆 작은 그림: 꼬리말 이름 옆, 글 끝 서명 (비우면 안 나옴)
+    avatarDark: "",
+    profile: "assets/images/brand/ssassu-personacon-light.svg", // 퍼스나콘: 소개 페이지 맨 위 (비우면 avatar)
     profileDark: "assets/images/brand/ssassu-personacon-dark.svg",
     avatarPixel: false, // 도트로 찍은 작은 그림이면 true: 정수 배로만 키워 또렷하게
     sea: true, // 첫 화면 뒤 움직이는 바다 (false 면 끔, 페이지 하나만 끄려면 <body data-no-horizon>)

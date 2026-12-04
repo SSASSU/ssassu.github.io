@@ -3107,3 +3107,15 @@ html.is-menu-open .site-header .brand-pair > .is-for-dark {
   letter-spacing: 0;
   color: var(--ink);
 }
+
+/* 404: 길 잃은 쥐 */
+.error-mark {
+  margin-bottom: clamp(8px, 2vw, 20px);
+}
+
+.error-mark img {
+  display: block;
+  width: clamp(200px, 34vw, 340px);
+  height: auto;
+  margin: 0 auto;
+}

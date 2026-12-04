@@ -195,7 +195,7 @@ node tools/build.mjs
 
 | 파일 | 쓰는 곳 |
 |---|---|
-| `ssassu-mark-light.svg` / `-dark.svg` | 쥐만 (투명 배경). 머리말 로고, 꼬리말 이름 옆, 글 끝 서명 |
+| `ssassu-mark-light.svg` / `-dark.svg` | 쥐만 (투명 배경). 머리말 로고 |
 | `ssassu-personacon-light.svg` / `-dark.svg` | W3 퍼스나콘 (정사각형, 쥐 + SSASSU). 소개 페이지 맨 위 |
 | `assets/images/favicon.svg` | 브라우저 탭: 쥐가 왼쪽에서 고개를 내민 장면 |
 | `assets/images/apple-touch-icon.png` | 아이폰 홈 화면 (퍼스나콘 어두운 판, 180×180) |
@@ -210,8 +210,8 @@ logo: "assets/images/brand/ssassu-mark-light.svg",     // 머리말 로고 (밝�
 logoDark: "assets/images/brand/ssassu-mark-dark.svg",  // 어두운 바탕용 (없으면 비움)
 logoColor: true,   // 짝 없이 한 장만 쓸 때 false 면 한 가지 색 로고로 보고 글자색으로 칠함
 logoText: false,   // 로고 그림 안에 이름 글자가 있으면 true (옆의 이름 글자를 숨김)
-avatar: "...", avatarDark: "...",     // 퍼스나콘: 꼬리말 이름 옆, 글 끝 서명
-profile: "...", profileDark: "...",   // 소개 페이지 맨 위 큰 그림 (비우면 avatar)
+profile: "...", profileDark: "...",   // 퍼스나콘: 소개 페이지 맨 위
+avatar: "", avatarDark: "",           // 이름 옆 작은 그림 (꼬리말, 글 끝 서명). 지금은 비워 둠
 avatarPixel: false, // 도트로 찍은 작은 그림이면 true (정수 배로만 키워 또렷하게)
 ```
 
