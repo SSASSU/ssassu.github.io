@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>등대 수비대 · 샘플 한 판 · SSASSU</title>
+  <meta name="robots" content="noindex" />
+  <style>
+    :root {
+      --bg: #0b1018;
+      --panel: #121a26;
+      --line: #263447;
+      --ink: #e4e8ef;
+      --soft: #8b95a7;
+      --sword: #ffb35c;
+      --bow: #7fd3ff;
+      --shield: #b9e57a;
+      --enemy: #ff6b7a;
+      --light: #fff2b8;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+      font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Malgun Gothic", monospace; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
+    .wrap { width: min(960px, 100%); }
+    .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--soft); margin-bottom: 6px; }
+    .top b { color: var(--ink); font-weight: 600; letter-spacing: .04em; }
+    canvas { display: block; width: 100%; height: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; touch-action: manipulation; }
+    .help { font-size: 12px; color: var(--soft); line-height: 1.7; margin-top: 8px; }
+    .help span { white-space: nowrap; }
+    .k { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top"><b>등대 수비대</b><span>샘플 한 판 · v0.1</span></div>
+    <canvas id="c" width="960" height="540" aria-label="게임 화면"></canvas>
+    <div class="help">
+      <span><span class="k">Space</span> 또는 화면 클릭: 주사위 굴리기</span> ·
+      <span>같은 병과가 2개면 2단계, 3개면 3단계 병사 한 명</span> ·
+      <span>다섯 번째 물결까지 등대를 지키면 승리</span> ·
+      <span><span class="k">R</span> 다시 하기</span>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ── 설정 ──────────────────────────────────────────────
+  const W = 960, H = 540;
+  const LANE_Y = 330;                // 병사·적이 걷는 높이
+  const LIGHTHOUSE_X = 70;           // 등대 위치
+  const SPAWN_X = W + 20;            // 적이 나오는 곳
+  const ROLL_CHARGE = 2.4;           // 주사위 한 번 충전 시간(초)
+  const ROLL_MAX = 3;                // 모아 둘 수 있는 굴림 수
+  const LIGHTHOUSE_HP = 100;
+  const WAVES = 5;
+  const DIFF = Number(new URLSearchParams(location.search).get("diff")) || 1.85; // 적 세기 배수 (?diff= 로 바꿔 점검)
+
+  // 병과: 주사위 6면 = 병과 3종 × 2면
+  const KINDS = {
+    sword:  { name: "검",   color: "--sword",  hp: 34, dmg: 9,  range: 22,  speed: 52, glyph: "⚔" },
+    bow:    { name: "활",   color: "--bow",    hp: 18, dmg: 7,  range: 170, speed: 44, glyph: "➶" },
+    shield: { name: "방패", color: "--shield", hp: 90, dmg: 3,  range: 22,  speed: 36, glyph: "⛨" },
+  };
+  const FACES = ["sword", "sword", "bow", "bow", "shield", "shield"];
+  const LEVEL_MUL = [0, 1, 2.6, 6];   // 1·2·3단계 배수: 셋이 맞으면 크게 뛴다
+
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  // ── 난수: ?seed= 로 같은 판을 다시 만들 수 있게 ──────────
+  const params = new URLSearchParams(location.search);
+  let seed = Number(params.get("seed")) || (Date.now() % 2147483647);
+  const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const timeScale = Math.max(1, Math.min(20, Number(params.get("speed")) || 1)); // 점검용 빨리 감기
+
+  // ── 상태 ─────────────────────────────────────────────
+  let S;
+  function reset() {
+    S = {
+      phase: "play",            // play | won | lost
+      t: 0,
+      hp: LIGHTHOUSE_HP,
+      wave: 0,                  // 지금 물결 번호(1부터)
+      toSpawn: 0, spawnTimer: 0, waveGap: 2.5,
+      rolls: 1, charge: 0,
+      dice: ["sword", "bow", "shield"], rolling: 0, lastCombo: null,
+      units: [], enemies: [], fx: [],
+      kills: 0, summoned: 0, best: 0,
+    };
+  }
+  reset();
+
+  // ── 주사위 ───────────────────────────────────────────
+  function roll() {
+    if (S.phase !== "play") return;
+    if (S.rolls < 1 || S.rolling > 0) return;
+    S.rolls -= 1;
+    S.rolling = 0.45;
+    S.dice = [0, 1, 2].map(() => FACES[Math.floor(rand() * 6)]);
+  }
+
+  function resolveDice() {
+    const count = {};
+    for (const k of S.dice) count[k] = (count[k] || 0) + 1;
+    let best = 1;
+    for (const [kind, n] of Object.entries(count)) {
+      summon(kind, n);
+      best = Math.max(best, n);
+    }
+    S.lastCombo = { best, t: 1.2, kind: Object.entries(count).find(([, n]) => n === best)[0] };
+    S.best = Math.max(S.best, best);
+  }
+
+  function summon(kind, level) {
+    const k = KINDS[kind], m = LEVEL_MUL[level];
+    S.units.push({
+      kind, level, x: LIGHTHOUSE_X + 40, y: LANE_Y + (rand() - 0.5) * 36,
+      hp: k.hp * m, maxHp: k.hp * m, dmg: k.dmg * m, range: k.range, speed: k.speed,
+      size: 9 + level * 4, cd: 0,
+    });
+    S.summoned += 1;
+    if (level >= 2) S.fx.push({ type: "ring", x: LIGHTHOUSE_X + 40, y: LANE_Y, r: 10, life: 0.6, max: 0.6, color: css(k.color) });
+  }
+
+  // ── 적 물결 ──────────────────────────────────────────
+  function startWave(n) {
+    S.wave = n;
+    S.toSpawn = 5 + n * 4;
+    S.spawnTimer = 0;
+  }
+  function spawnEnemy() {
+    const n = S.wave;
+    const big = n >= 3 && rand() < 0.12 * (n - 2);
+    const hp = (big ? 150 * DIFF : 34 * DIFF) * (1 + 0.5 * (n - 1));
+    S.enemies.push({
+      x: SPAWN_X, y: LANE_Y + (rand() - 0.5) * 40, hp, maxHp: hp,
+      dmg: (big ? 16 : 6) * DIFF * (1 + 0.25 * (n - 1)), speed: big ? 22 : 34 + n * 2,
+      size: big ? 18 : 10, big, cd: 0,
+    });
+  }
+
+  // ── 한 프레임 ────────────────────────────────────────
+  function nearest(list, x, dir) {
+    let best = null, bd = Infinity;
+    for (const e of list) {
+      const d = (e.x - x) * dir;
+      if (d > -12 && d < bd) { bd = d; best = e; }
+    }
+    return best ? { target: best, dist: Math.max(0, bd) } : null;
+  }
+
+  function update(dt) {
+    S.t += dt;
+    for (const f of S.fx) f.life -= dt;
+    S.fx = S.fx.filter((f) => f.life > 0);
+    if (S.lastCombo) { S.lastCombo.t -= dt; if (S.lastCombo.t <= 0) S.lastCombo = null; }
+    if (S.phase !== "play") return;
+
+    // 굴림 충전
+    if (S.rolls < ROLL_MAX) {
+      S.charge += dt;
+      if (S.charge >= ROLL_CHARGE) { S.charge = 0; S.rolls += 1; }
+    } else S.charge = 0;
+    if (S.rolling > 0) { S.rolling -= dt; if (S.rolling <= 0) resolveDice(); }
+
+    // 물결 진행
+    if (S.wave === 0) { S.waveGap -= dt; if (S.waveGap <= 0) startWave(1); }
+    else if (S.toSpawn > 0) {
+      S.spawnTimer -= dt;
+      if (S.spawnTimer <= 0) { spawnEnemy(); S.toSpawn -= 1; S.spawnTimer = Math.max(0.55, 1.6 - S.wave * 0.18); }
+    } else if (S.enemies.length === 0) {
+      if (S.wave >= WAVES) { S.phase = "won"; return; }
+      S.waveGap -= dt;
+      if (S.waveGap <= -3) { S.waveGap = 0; startWave(S.wave + 1); }
+    }
+
+    // 병사: 앞 적에게 다가가 싸움
+    for (const u of S.units) {
+      u.cd -= dt;
+      const n = nearest(S.enemies, u.x, 1);
+      if (n && n.dist <= u.range) {
+        if (u.cd <= 0) {
+          n.target.hp -= u.dmg; u.cd = 1;
+          if (u.kind === "bow") S.fx.push({ type: "arrow", x: u.x, y: u.y, tx: n.target.x, ty: n.target.y, life: 0.18, max: 0.18 });
+          else S.fx.push({ type: "hit", x: n.target.x, y: n.target.y, life: 0.15, max: 0.15 });
+        }
+      } else if (u.x < W - 60) u.x += u.speed * dt;
+    }
+
+    // 적: 가장 가까운 병사와 싸우거나 등대로 감
+    for (const e of S.enemies) {
+      e.cd -= dt;
+      const n = nearest(S.units, e.x, -1);
+      if (n && n.dist <= 22) {
+        if (e.cd <= 0) { n.target.hp -= e.dmg; e.cd = 1; }
+      } else {
+        e.x -= e.speed * dt;
+        if (e.x <= LIGHTHOUSE_X + 20) {
+          S.hp -= e.dmg * 2; e.hp = 0; e.reached = true;
+          S.fx.push({ type: "shake", life: 0.25, max: 0.25 });
+        }
+      }
+    }
+
+    for (const e of S.enemies) if (e.hp <= 0 && !e.reached) S.kills += 1;
+    S.enemies = S.enemies.filter((e) => e.hp > 0);
+    S.units = S.units.filter((u) => u.hp > 0);
+
+    if (S.hp <= 0) { S.hp = 0; S.phase = "lost"; }
+  }
+
+  // ── 그리기 ───────────────────────────────────────────
+  const cv = document.getElementById("c");
+  const g = cv.getContext("2d");
+
+  function draw() {
+    const shake = S.fx.some((f) => f.type === "shake") ? (rand() - 0.5) * 6 : 0;
+    g.save();
+    g.translate(shake, 0);
+
+    // 밤바다
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#0b1220"); sky.addColorStop(0.62, "#14223a"); sky.addColorStop(1, "#0a1424");
+    g.fillStyle = sky; g.fillRect(-10, 0, W + 20, H);
+    g.fillStyle = "#0e1a2c"; g.fillRect(-10, LANE_Y + 34, W + 20, H);
+    g.strokeStyle = "#1f3350"; g.lineWidth = 1;
+    for (let i = 0; i < 6; i++) {
+      g.beginPath();
+      const y = LANE_Y + 50 + i * 26;
+      for (let x = -10; x <= W + 10; x += 20) g.lineTo(x, y + Math.sin(x / 40 + S.t * 1.3 + i) * 3);
+      g.stroke();
+    }
+
+    // 등대 불빛
+    const a = S.t * 0.9;
+    g.save(); g.globalAlpha = S.phase === "lost" ? 0.05 : 0.13;
+    g.fillStyle = css("--light");
+    g.beginPath(); g.moveTo(LIGHTHOUSE_X, LANE_Y - 120);
+    g.lineTo(LIGHTHOUSE_X + Math.cos(a) * 900, LANE_Y - 120 + Math.sin(a) * 120 - 60);
+    g.lineTo(LIGHTHOUSE_X + Math.cos(a) * 900, LANE_Y - 120 + Math.sin(a) * 120 + 60);
+    g.closePath(); g.fill(); g.restore();
+
+    // 등대
+    g.fillStyle = "#d9dde6";
+    g.beginPath(); g.moveTo(LIGHTHOUSE_X - 22, LANE_Y + 34); g.lineTo(LIGHTHOUSE_X - 12, LANE_Y - 110);
+    g.lineTo(LIGHTHOUSE_X + 12, LANE_Y - 110); g.lineTo(LIGHTHOUSE_X + 22, LANE_Y + 34); g.fill();
+    g.fillStyle = "#b5434f"; for (let i = 0; i < 3; i++) g.fillRect(LIGHTHOUSE_X - 18 + i * 2, LANE_Y - 60 + i * 40, 36 - i * 4 + 2, 12);
+    g.fillStyle = S.phase === "lost" ? "#444" : css("--light");
+    g.fillRect(LIGHTHOUSE_X - 10, LANE_Y - 128, 20, 18);
+
+    // 길
+    g.strokeStyle = "#2a3b55"; g.setLineDash([6, 8]);
+    g.beginPath(); g.moveTo(LIGHTHOUSE_X + 30, LANE_Y + 26); g.lineTo(W, LANE_Y + 26); g.stroke(); g.setLineDash([]);
+
+    // 적
+    for (const e of S.enemies) {
+      g.fillStyle = css("--enemy");
+      g.beginPath(); g.arc(e.x, e.y, e.size, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#0b1018"; g.fillRect(e.x - e.size * 0.5, e.y - 3, e.size * 0.35, 4); g.fillRect(e.x + e.size * 0.15, e.y - 3, e.size * 0.35, 4);
+      bar(e.x, e.y - e.size - 8, e.size * 2, e.hp / e.maxHp, css("--enemy"));
+    }
+
+    // 병사
+    for (const u of S.units) {
+      const k = KINDS[u.kind];
+      g.fillStyle = css(k.color);
+      g.fillRect(u.x - u.size, u.y - u.size, u.size * 2, u.size * 2);
+      g.fillStyle = "#0b1018"; g.font = `${Math.round(u.size * 1.3)}px sans-serif`;
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(k.glyph, u.x, u.y + 1);
+      if (u.level > 1) { g.fillStyle = css("--light"); g.font = "bold 11px monospace"; g.fillText("★".repeat(u.level - 1), u.x, u.y - u.size - 16); }
+      bar(u.x, u.y - u.size - 7, u.size * 2, u.hp / u.maxHp, css(k.color));
+    }
+
+    // 효과
+    for (const f of S.fx) {
+      const p = 1 - f.life / f.max;
+      if (f.type === "arrow") {
+        g.strokeStyle = css("--bow"); g.lineWidth = 2;
+        g.beginPath(); g.moveTo(f.x + (f.tx - f.x) * p, f.y + (f.ty - f.y) * p);
+        g.lineTo(f.x + (f.tx - f.x) * Math.min(1, p + 0.25), f.y + (f.ty - f.y) * Math.min(1, p + 0.25)); g.stroke();
+      } else if (f.type === "hit") {
+        g.fillStyle = `rgba(255,255,255,${1 - p})`; g.beginPath(); g.arc(f.x, f.y, 4 + p * 8, 0, Math.PI * 2); g.fill();
+      } else if (f.type === "ring") {
+        g.strokeStyle = f.color; g.globalAlpha = 1 - p; g.lineWidth = 3;
+        g.beginPath(); g.arc(f.x, f.y, 10 + p * 70, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+      }
+    }
+    g.restore();
+
+    drawHud();
+    if (S.phase !== "play") drawEnd();
+  }
+
+  function bar(cx, y, w, ratio, color) {
+    g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(cx - w / 2, y, w, 4);
+    g.fillStyle = color; g.fillRect(cx - w / 2, y, w * Math.max(0, ratio), 4);
+  }
+
+  function drawHud() {
+    g.textBaseline = "top"; g.textAlign = "left";
+    g.fillStyle = css("--soft"); g.font = "13px monospace";
+    g.fillText(`물결 ${Math.max(1, S.wave)}/${WAVES}`, 20, 18);
+    g.fillText(`등대 ${Math.ceil(S.hp)}`, 20, 40);
+    bar(170, 46, 120, S.hp / LIGHTHOUSE_HP, css("--light"));
+    g.fillText(`처치 ${S.kills}`, 20, 62);
+
+    // 주사위 판
+    const bx = W / 2 - 150, by = 16;
+    g.fillStyle = "rgba(10,16,24,.85)"; g.strokeStyle = "#263447"; g.lineWidth = 1;
+    g.fillRect(bx, by, 300, 92); g.strokeRect(bx + 0.5, by + 0.5, 300, 92);
+    S.dice.forEach((kind, i) => {
+      const k = KINDS[S.rolling > 0 ? FACES[Math.floor(rand() * 6)] : kind];
+      const x = bx + 20 + i * 92, y = by + 12;
+      g.fillStyle = S.rolling > 0 ? "#1c2635" : "#e9edf4";
+      g.fillRect(x, y, 76, 68);
+      g.fillStyle = css(k.color);
+      g.fillRect(x + 4, y + 4, 68, 6);
+      g.fillStyle = S.rolling > 0 ? css(k.color) : "#0b1018";
+      g.font = "30px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(k.glyph, x + 38, y + 36);
+      g.font = "11px monospace"; g.fillText(k.name, x + 38, y + 58);
+    });
+
+    // 굴림 개수
+    g.textAlign = "right"; g.textBaseline = "top"; g.font = "13px monospace"; g.fillStyle = css("--soft");
+    g.fillText("굴림", W - 20, 18);
+    for (let i = 0; i < ROLL_MAX; i++) {
+      const x = W - 20 - (ROLL_MAX - i) * 26, y = 40;
+      g.strokeStyle = "#3a4d68"; g.strokeRect(x + 0.5, y + 0.5, 20, 20);
+      if (i < S.rolls) { g.fillStyle = css("--light"); g.fillRect(x + 3, y + 3, 15, 15); }
+      else if (i === S.rolls) { g.fillStyle = "rgba(255,242,184,.35)"; g.fillRect(x + 3, y + 18 - 15 * (S.charge / ROLL_CHARGE), 15, 15 * (S.charge / ROLL_CHARGE)); }
+    }
+
+    // 맞춘 순간 문구
+    if (S.lastCombo && S.lastCombo.best >= 2) {
+      const c = S.lastCombo, k = KINDS[c.kind];
+      g.save(); g.globalAlpha = Math.min(1, c.t * 2);
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillStyle = css(k.color); g.font = `bold ${c.best === 3 ? 34 : 24}px monospace`;
+      g.fillText(c.best === 3 ? `${k.name} 셋! 3단계 ${k.name}병` : `${k.name} 둘 · 2단계`, W / 2, 140 - (1.2 - c.t) * 14);
+      g.restore();
+    }
+
+    // 물결 사이 안내
+    if (S.phase === "play" && (S.wave === 0 || (S.toSpawn === 0 && S.enemies.length === 0))) {
+      g.textAlign = "center"; g.fillStyle = css("--ink"); g.font = "16px monospace";
+      g.fillText(S.wave === 0 ? "곧 첫 물결이 옵니다 · Space로 병사를 미리 부르세요" : `물결 ${S.wave} 막음 · 다음 물결 준비`, W / 2, 200);
+    }
+  }
+
+  function drawEnd() {
+    g.fillStyle = "rgba(6,10,16,.78)"; g.fillRect(0, 0, W, H);
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = S.phase === "won" ? css("--light") : css("--enemy");
+    g.font = "bold 40px monospace";
+    g.fillText(S.phase === "won" ? "등대를 지켰습니다" : "등대가 꺼졌습니다", W / 2, H / 2 - 50);
+    g.fillStyle = css("--ink"); g.font = "15px monospace";
+    g.fillText(`물결 ${S.wave}/${WAVES} · 처치 ${S.kills} · 소환 ${S.summoned} · 최고 조합 ${S.best}개 · ${Math.round(S.t)}초`, W / 2, H / 2 + 4);
+    g.fillStyle = css("--soft");
+    g.fillText("R 또는 클릭: 다시 하기", W / 2, H / 2 + 44);
+  }
+
+  // ── 입력 ─────────────────────────────────────────────
+  function act() { if (S.phase === "play") roll(); else reset(); }
+  addEventListener("keydown", (e) => {
+    if (e.code === "Space") { e.preventDefault(); act(); }
+    else if (e.code === "KeyR") reset();
+  });
+  cv.addEventListener("pointerdown", (e) => { e.preventDefault(); act(); });
+
+  // ── 돌리기 ───────────────────────────────────────────
+  let last = performance.now();
+  function frame(now) {
+    let dt = Math.min(0.05, (now - last) / 1000) * timeScale;
+    last = now;
+    while (dt > 0) { const step = Math.min(dt, 0.05); update(step); dt -= step; }
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // 점검용 창구: 상태 읽기, 굴리기, 시간 넘기기
+  window.__game = {
+    get state() { return { phase: S.phase, wave: S.wave, hp: S.hp, kills: S.kills, rolls: S.rolls, units: S.units.length, enemies: S.enemies.length, summoned: S.summoned, best: S.best, t: S.t }; },
+    roll, reset,
+    step(sec, autoRoll = false) { for (let t = 0; t < sec; t += 0.05) { if (autoRoll && S.rolls > 0) roll(); update(0.05); } draw(); },
+  };
+})();
+</script>
+</body>
+</html>
