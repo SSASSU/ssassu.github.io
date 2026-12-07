@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project No.1 · 일기토 v0.1</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d10; color: #d8dde3;
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  #wrap { display: flex; align-items: center; justify-content: center; height: 100%; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; display: block; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="1920" height="1080"></canvas></div>
+<script>
+"use strict";
+/*
+  Project No.1 · 일기토 프로토타입 v0.1
+  구조 규칙
+  1) 게임 로직은 60프레임 고정 스텝(step)으로만 진행한다.
+  2) 입력은 프레임마다 비트마스크 데이터로 들어온다 (플레이어 = 키보드, 우두머리 = AI가 같은 형식으로 만든다).
+  3) 로직(sim)과 그리기(draw)는 분리한다. draw는 sim을 읽기만 한다.
+  → 같은 시드와 같은 입력 기록이면 같은 결과가 나온다 (리플레이, 롤백 넷코드의 바탕).
+*/
+
+const Q = new URLSearchParams(location.search);
+const SEED0 = Number(Q.get("seed")) || 1;
+const DIFF = Number(Q.get("diff")) || 1;
+
+const STAGE_W = 1000, HALF = 30, BODY_H = 120, GRAV = 0.7, BUF = 5, ROUND_FRAMES = 60 * 60;
+const LEFT = 1, RIGHT = 2, UP = 4, LIGHT = 8, HEAVY = 16, GUARD = 32;
+
+// 프레임 데이터. 발생(startup)은 첫 판정 프레임 번호다 (철권식: 14프레임 기술 = 14번째 프레임에 맞는다).
+const MOVES = {
+  light: { name: "약공격", key: "J", startup: 6, active: 1, recovery: 9, dmg: 6, hs: 15, bs: 12, range: 65, push: 10, gcost: 8 },
+  heavy: { name: "강공격", key: "K", startup: 14, active: 4, recovery: 24, dmg: 16, hs: 30, bs: 14, range: 105, push: 22, gcost: 24 },
+  rush:  { name: "돌진베기", key: "→+K", startup: 11, active: 2, recovery: 30, dmg: 22, hs: 0, bs: 12, range: 70, push: 30, gcost: 30, travel: 8, down: 48 },
+};
+for (const k in MOVES) {
+  const m = MOVES[k];
+  m.total = m.startup + m.active - 1 + m.recovery;
+  m.onBlock = m.bs - (m.active + m.recovery);          // 첫 판정 프레임에 막혔을 때 유불리
+  m.onHit = m.down ? null : m.hs - (m.active + m.recovery);
+}
+const PUNISHERS = ["light", "rush", "heavy"]; // 발생 순
+
+// ───────────────────────── sim ─────────────────────────
+function newFighter(idx, x, face, name) {
+  return { idx, name, x, y: 0, vx: 0, vy: 0, face, hp: 100, guard: 100,
+    state: "idle", sf: 0, stun: 0, move: null, hitDone: false, blocked: false,
+    prev: 0, pL: -99, pH: -99, pF: -99, atkId: 0, flash: 0 };
+}
+
+function newAI() { return { plan: [], queue: [], judged: -1, punishJudged: -1, blockedLight: false }; }
+
+function newSim(seed) {
+  const sim = {
+    seed: (Math.abs(Math.floor(seed)) % 2147483646) + 1, frame: 0,
+    f: [newFighter(0, 380, 1, "수호자"), newFighter(1, 620, -1, "고르")],
+    wins: [0, 0], round: 1, phase: "intro", phaseT: 170, timer: ROUND_FRAMES,
+    log: [], hist: [], ai: newAI(), msg: "", roundWinner: -1, matchWinner: -1,
+    stats: { punish: [0, 0], counter: [0, 0], crush: [0, 0], hits: [0, 0], blocks: [0, 0] },
+    inputLog: [],
+  };
+  return sim;
+}
+
+function rand(sim) { sim.seed = (sim.seed * 48271) % 2147483647; return sim.seed / 2147483647; }
+
+function resetRound(sim) {
+  const keep = sim.f.map(f => f.name);
+  sim.f = [newFighter(0, 380, 1, keep[0]), newFighter(1, 620, -1, keep[1])];
+  sim.phase = "intro"; sim.phaseT = 100; sim.timer = ROUND_FRAMES;
+  sim.hist = []; sim.ai = newAI();
+}
+
+const actionable = f => f.y <= 0 && (f.state === "idle" || f.state === "walk" || f.state === "guard");
+
+function startAttack(f, key) {
+  f.state = "attack"; f.move = key; f.sf = 1; f.hitDone = false; f.blocked = false; f.vx = 0; f.atkId++;
+}
+
+function timers(f) {
+  if (f.flash > 0) f.flash--;
+  if (f.state === "attack") {
+    if (++f.sf > MOVES[f.move].total) { f.state = "idle"; f.move = null; }
+  } else if (f.state === "hitstun" || f.state === "blockstun" || f.state === "crush" || f.state === "down" || f.state === "land") {
+    if (f.stun > 0) f.stun--;
+    if (f.stun <= 0 && f.y <= 0) { if (f.state === "crush") f.guard = 40; f.state = "idle"; }
+  }
+}
+
+function control(sim, f, bits) {
+  const t = sim.frame, fwd = f.face > 0 ? RIGHT : LEFT, back = f.face > 0 ? LEFT : RIGHT;
+  const ed = bits & ~f.prev; f.prev = bits;
+  if (ed & LIGHT) f.pL = t;
+  if (ed & HEAVY) f.pH = t;
+  if (ed & fwd) f.pF = t;
+  if (f.state === "ko" || !actionable(f)) return;
+
+  if (t - f.pH <= BUF) {                       // 강공격 / 돌진베기 (→를 누르고 3프레임 안에 K)
+    const gap = f.pH - f.pF;
+    startAttack(f, gap >= 0 && gap <= 3 ? "rush" : "heavy");
+    f.pH = f.pL = f.pF = -99; return;
+  }
+  if (t - f.pL <= BUF) { startAttack(f, "light"); f.pL = -99; return; }
+  if (bits & UP) {
+    f.state = "jump"; f.vy = 14;
+    f.vx = (bits & fwd) ? 4 * f.face : (bits & back) ? -3.5 * f.face : 0; return;
+  }
+  if ((bits & GUARD) && f.guard > 0) { f.state = "guard"; f.vx = 0; return; }
+  if (bits & fwd) { f.state = "walk"; f.vx = 4 * f.face; }
+  else if (bits & back) { f.state = "walk"; f.vx = -3 * f.face; }
+  else { f.state = "idle"; f.vx = 0; }
+}
+
+function clampX(f) {
+  const before = f.x;
+  f.x = Math.max(HALF, Math.min(STAGE_W - HALF, f.x));
+  return before - f.x;
+}
+
+function physics(f) {
+  if (f.state === "attack") {
+    const m = MOVES[f.move];
+    if (m.travel && f.sf < m.startup) f.x += f.face * m.travel;
+  } else f.x += f.vx;
+  if (f.y > 0 || f.vy > 0) {
+    f.y += f.vy; f.vy -= GRAV;
+    if (f.y <= 0) {
+      f.y = 0; f.vy = 0; f.vx = 0;
+      if (f.state === "jump") { f.state = "land"; f.stun = 4; }
+    }
+  }
+  clampX(f);
+}
+
+function separate(a, b) {
+  const lying = s => s === "down" || s === "ko";
+  if (lying(a.state) || lying(b.state)) return;
+  if (!(a.y < b.y + BODY_H && b.y < a.y + BODY_H)) return;
+  const dx = b.x - a.x, ov = 2 * HALF - Math.abs(dx);
+  if (ov <= 0) return;
+  const dir = Math.sign(dx) || a.face;
+  a.x -= dir * ov / 2; b.x += dir * ov / 2;
+  clampX(a); clampX(b);
+  const ov2 = 2 * HALF - Math.abs(b.x - a.x);
+  if (ov2 > 0) {
+    if (a.x <= HALF || a.x >= STAGE_W - HALF) b.x += dir * ov2; else a.x -= dir * ov2;
+    clampX(a); clampX(b);
+  }
+}
+
+function hitbox(f) {
+  if (f.state !== "attack" || f.hitDone) return null;
+  const m = MOVES[f.move];
+  if (f.sf < m.startup || f.sf > m.startup + m.active - 1) return null;
+  const x0 = f.x + f.face * HALF, x1 = f.x + f.face * (HALF + m.range);
+  return { l: Math.min(x0, x1), r: Math.max(x0, x1), b: f.y + 20, t: f.y + 110 };
+}
+function hurtbox(f) {
+  if (f.state === "down" || f.state === "ko") return null;
+  return { l: f.x - HALF, r: f.x + HALF, b: f.y, t: f.y + BODY_H };
+}
+const overlap = (p, q) => p && q && p.l < q.r && q.l < p.r && p.b < q.t && q.b < p.t;
+
+function pushBack(att, def, p) {
+  def.x += att.face * p;
+  const left = Math.abs(clampX(def));
+  if (left > 0) { att.x -= att.face * left; clampX(att); }
+}
+
+const fmt = n => (n > 0 ? "+" : "") + n;
+
+function log(sim, text, sub, cls) {
+  sim.log.unshift({ text, sub, cls, t: sim.frame });
+  if (sim.log.length > 6) sim.log.pop();
+}
+
+function applyHit(sim, att, def, pre, attMove) {
+  const m = MOVES[attMove];                     // 같은 프레임에 서로 맞는 경우를 위해 기술은 미리 잡아 둔다
+  att.hitDone = true;
+  const remain = m.total - att.sf + 1;          // 공격자가 다시 움직이기까지 남은 프레임
+  const grounded = def.y <= 0;
+  const blocking = grounded && (pre.state === "guard" || pre.state === "blockstun");
+  const meIsPlayer = att.idx === 0;
+
+  if (blocking) {
+    att.blocked = true; sim.stats.blocks[att.idx]++;
+    def.guard -= m.gcost;
+    pushBack(att, def, m.push);
+    if (def.guard <= 0) {
+      def.guard = 0; def.state = "crush"; def.stun = 40; def.move = null;
+      sim.stats.crush[att.idx]++;
+      log(sim, `${def.name} 가드 붕괴!`, `${att.name} ${fmt(40 - remain)}F`, meIsPlayer ? "good" : "bad");
+    } else {
+      def.state = "blockstun"; def.stun = m.bs;
+      const adv = m.bs - remain;
+      const can = PUNISHERS.filter(k => MOVES[k].startup <= -adv).map(k => `${MOVES[k].name}(${MOVES[k].startup}F)`);
+      const hint = adv < 0 ? (can.length ? "딜캐 가능: " + can.join(", ") : "딜캐 불가") : "막은 쪽이 불리";
+      log(sim, `${att.name} ${m.name} → 막힘  ${att.name} ${fmt(adv)}F`, hint,
+        adv < 0 && can.length ? (meIsPlayer ? "bad" : "chance") : "neutral");
+    }
+    if (def.idx === 1) sim.ai.blockedLight = attMove === "light";
+    return;
+  }
+
+  let dmg = m.dmg, tag = "";
+  const pm = pre.move ? MOVES[pre.move] : null;
+  const punish = pre.state === "attack" && pre.blocked;
+  const counter = !punish && pre.state === "attack" && pre.sf < pm.startup;
+  const whiff = !punish && pre.state === "attack" && pre.sf > pm.startup + pm.active - 1;
+  if (counter) { dmg = Math.round(dmg * 1.3); tag = "카운터"; sim.stats.counter[att.idx]++; }
+  if (punish) { tag = "딜캐 성공!"; sim.stats.punish[att.idx]++; }
+  else if (whiff) tag = "헛친 틈 공략";
+  sim.stats.hits[att.idx]++;
+
+  def.hp = Math.max(0, def.hp - dmg); def.flash = 8; def.move = null;
+  let advText;
+  if (def.hp <= 0) { def.state = "ko"; def.vy = 8; def.vx = att.face * 4; advText = "KO"; }
+  else if (m.down) { def.state = "down"; def.stun = m.down; def.vy = 7; def.vx = att.face * 3; advText = "다운"; }
+  else {
+    def.state = "hitstun"; def.stun = m.hs + (counter ? 6 : 0);
+    def.vx = grounded ? 0 : att.face * 2;
+    advText = fmt(def.stun - remain) + "F";
+  }
+  pushBack(att, def, m.push);
+  log(sim, `${att.name} ${m.name} 적중${tag ? "  " + tag : ""}`, `${dmg} 피해 · ${att.name} ${advText}`,
+    meIsPlayer ? (punish ? "great" : "good") : "bad");
+  if (def.idx === 1) { sim.ai.plan = []; sim.ai.queue = []; }
+}
+
+function faceEachOther(f, o) {
+  if (f.y <= 0 && (actionable(f) || f.state === "land")) f.face = o.x >= f.x ? 1 : -1;
+}
+
+function snap(f) { return { state: f.state, move: f.move, sf: f.sf, atkId: f.atkId }; }
+
+function checkEnd(sim) {
+  const [a, c] = sim.f;
+  if (!(a.hp <= 0 || c.hp <= 0 || sim.timer <= 0)) return;
+  let w;
+  if (a.hp <= 0 && c.hp <= 0) w = 2;
+  else if (c.hp <= 0) w = 0;
+  else if (a.hp <= 0) w = 1;
+  else w = a.hp > c.hp ? 0 : c.hp > a.hp ? 1 : 2;
+  if (w < 2) sim.wins[w]++;
+  sim.roundWinner = w; sim.phase = "end"; sim.phaseT = 150;
+  sim.msg = w === 2 ? "무승부" : sim.timer <= 0 ? "시간 종료" : "KO";
+}
+
+function nextRound(sim) {
+  if (sim.wins[0] >= 2 || sim.wins[1] >= 2) {
+    sim.phase = "over"; sim.matchWinner = sim.wins[0] >= 2 ? 0 : 1; return;
+  }
+  sim.round++; resetRound(sim);
+}
+
+// 한 프레임 진행. b1 이 null 이면 우두머리 AI가 입력을 만든다.
+function step(sim, b0, b1) {
+  sim.frame++;
+  if (b1 == null) b1 = aiThink(sim);
+  sim.inputLog.push(b0);
+  if (sim.phase === "intro") { if (--sim.phaseT <= 0) sim.phase = "fight"; b0 = b1 = 0; }
+  else if (sim.phase === "end") { if (--sim.phaseT <= 0) { nextRound(sim); return; } b0 = b1 = 0; }
+  else if (sim.phase === "over") { b0 = b1 = 0; }
+
+  const [a, c] = sim.f;
+  timers(a); timers(c);
+  control(sim, a, b0); control(sim, c, b1);
+  physics(a); physics(c);
+  separate(a, c);
+
+  if (sim.phase === "fight") {
+    const preA = snapPre(a), preC = snapPre(c);
+    const hitA = overlap(hitbox(a), hurtbox(c)), hitC = overlap(hitbox(c), hurtbox(a));
+    if (hitA) applyHit(sim, a, c, preC, preA.move);
+    if (hitC) applyHit(sim, c, a, preA, preC.move);
+  }
+  faceEachOther(a, c); faceEachOther(c, a);
+  for (const f of sim.f) if (f.state !== "guard" && f.state !== "blockstun" && f.state !== "crush") f.guard = Math.min(100, f.guard + 0.35);
+
+  sim.hist.push(snap(a)); if (sim.hist.length > 60) sim.hist.shift();
+  if (sim.phase === "fight") { sim.timer--; checkEnd(sim); }
+}
+function snapPre(f) { return { state: f.state, move: f.move, sf: f.sf, blocked: f.blocked }; }
+
+// ───────────────────────── 우두머리 AI: 고르 ─────────────────────────
+// 버릇 1: 약공격 두 번 뒤에 강공격을 휘두른다 (80%).
+// 버릇 2: 약공격을 막으면 곧바로 약공격으로 되받아친다 (60%).
+// 버릇 3: 체력이 35 아래면 먼 거리에서 돌진베기를 노린다.
+// 반응 속도 10프레임: 강공격(14F)은 보고 막을 수 있지만 약공격(6F)은 못 본다.
+const REACT = 10;
+const P_GUARD = Math.min(0.9, 0.45 * DIFF), P_PUNISH = Math.min(0.95, 0.5 * DIFF);
+const hold = (bits, n) => Array(n).fill(bits);
+
+function aiThink(sim) {
+  if (sim.phase !== "fight") return 0;
+  const me = sim.f[1], op = sim.f[0], ai = sim.ai, R = () => rand(sim);
+  const d = Math.abs(me.x - op.x), fwd = me.face > 0 ? RIGHT : LEFT, back = me.face > 0 ? LEFT : RIGHT;
+
+  const seen = sim.hist[sim.hist.length - REACT];
+  if (seen && seen.state === "attack" && seen.atkId !== ai.judged && seen.sf < MOVES[seen.move].startup && actionable(me)) {
+    ai.judged = seen.atkId;
+    const sm = MOVES[seen.move];
+    const reach = 2 * HALF + sm.range + (sm.travel ? sm.travel * (sm.startup - 1) : 0) + 10;
+    if (d < reach && R() < P_GUARD) { ai.plan = hold(GUARD, 22); ai.queue = []; }
+  }
+  if (ai.plan.length) return ai.plan.shift();
+  if (!actionable(me)) return 0;
+
+  if (ai.blockedLight) { ai.blockedLight = false; if (d < 125 && R() < 0.6) return LIGHT; }
+  if (op.state === "attack" && op.blocked && ai.punishJudged !== op.atkId) {
+    ai.punishJudged = op.atkId;
+    if (d < 125 && R() < P_PUNISH) return LIGHT;
+  }
+  if (ai.queue.length) {
+    if (d > 175) ai.queue = [];
+    else return ai.queue.shift() === "light" ? LIGHT : HEAVY;
+  }
+
+  const r = R();
+  if (me.hp < 35 && d > 140 && d < 200 && r < 0.25) { ai.plan = [0, fwd | HEAVY]; return ai.plan.shift(); }
+  if (d <= 160) {
+    if (r < 0.32) {
+      ai.queue = R() < 0.8 ? ["light", "light", "heavy"] : ["heavy"];
+      if (d > 120 && ai.queue[0] === "light") ai.plan = hold(fwd, 7);
+    } else if (r < 0.45) {
+      if (d <= 125) return LIGHT;
+      ai.plan = hold(fwd, 6);
+    } else if (r < 0.66) ai.plan = hold(GUARD, 14 + Math.floor(R() * 18));
+    else if (r < 0.78) ai.plan = hold(back, 10);
+    else ai.plan = hold(0, 6);
+  } else {
+    if (r < 0.72) ai.plan = hold(fwd, 10);
+    else if (r < 0.84) ai.plan = hold(GUARD, 12);
+    else ai.plan = hold(0, 8);
+  }
+  return ai.plan.length ? ai.plan.shift() : 0;
+}
+
+// ───────────────────────── draw (읽기 전용) ─────────────────────────
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const GY = 380, SC = 0.9;
+const sx = x => 30 + x * SC;
+const COL = { p0: "#4f8cc9", p1: "#c9734f", startup: "#e8c547", active: "#ff4d4d", recovery: "#5b7fa6",
+  good: "#7fd18b", great: "#ffd34d", bad: "#e07a6a", chance: "#f0c05a", neutral: "#aab3bd" };
+
+function text(s, x, y, size, color, align = "left", weight = 400) {
+  ctx.font = `${weight} ${size}px system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(s, x, y);
+}
+
+function drawFighter(f) {
+  const lying = (f.state === "down" || f.state === "ko") && f.y <= 0;
+  const w = 2 * HALF * SC, h = (lying ? 36 : BODY_H) * SC;
+  const x = sx(f.x) - w / 2, y = GY - f.y * SC - h;
+  let fill = f.idx === 0 ? COL.p0 : COL.p1;
+  if (f.state === "hitstun" || f.state === "down" || f.state === "ko") fill = f.idx === 0 ? "#3a6690" : "#8f5238";
+  if (f.state === "crush") fill = "#8a5bbf";
+  if (f.flash > 0) fill = "#ffffff";
+  ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
+  if (!lying) { ctx.fillStyle = "#0b0d10"; ctx.fillRect(f.face > 0 ? x + w - 14 : x + 6, y + 12, 8, 8); }
+
+  if (f.state === "guard" || f.state === "blockstun") {
+    ctx.fillStyle = "#9fd3ff"; ctx.fillRect(f.face > 0 ? x + w + 3 : x - 9, y + 4, 6, h - 8);
+  }
+  if (f.state === "attack") {
+    const m = MOVES[f.move];
+    const ph = f.sf < m.startup ? "startup" : f.sf <= m.startup + m.active - 1 ? "active" : "recovery";
+    ctx.strokeStyle = COL[ph]; ctx.lineWidth = 3; ctx.strokeRect(x - 1.5, y - 1.5, w + 3, h + 3);
+    const hb = { l: f.x + f.face * HALF, r: f.x + f.face * (HALF + m.range) };
+    if (ph === "active") {
+      ctx.fillStyle = "rgba(255,77,77,0.45)";
+      const l = sx(Math.min(hb.l, hb.r)), r = sx(Math.max(hb.l, hb.r));
+      ctx.fillRect(l, GY - (f.y + 110) * SC, r - l, 90 * SC);
+    }
+    // 프레임 막대: 발생 / 판정 / 회복
+    const bw = 90, bx = sx(f.x) - bw / 2, by = GY + 10, tot = m.total;
+    const seg = (from, len, c) => { ctx.fillStyle = c; ctx.fillRect(bx + bw * from / tot, by, bw * len / tot, 6); };
+    seg(0, m.startup - 1, COL.startup); seg(m.startup - 1, m.active, COL.active); seg(m.startup - 1 + m.active, m.recovery, COL.recovery);
+    ctx.fillStyle = "#fff"; ctx.fillRect(bx + bw * (f.sf - 0.5) / tot - 1, by - 3, 2, 12);
+    text(`${m.name} ${f.sf}/${tot}F`, sx(f.x), y - 8, 12, COL[ph], "center", 600);
+  } else if (f.stun > 0 && f.state !== "land") {
+    const label = { hitstun: "경직", blockstun: "막기 경직", crush: "가드 붕괴", down: "다운" }[f.state] || "";
+    text(`${label} ${f.stun}F`, sx(f.x), y - 8, 12, "#cfd6de", "center");
+  }
+}
+
+function drawBar(x, y, w, h, ratio, color, fromRight) {
+  ctx.fillStyle = "#262b32"; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = color;
+  const fw = w * Math.max(0, Math.min(1, ratio));
+  ctx.fillRect(fromRight ? x + w - fw : x, y, fw, h);
+}
+
+function draw(sim) {
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.fillStyle = "#101317"; ctx.fillRect(0, 0, 960, 540);
+  // 사방의 어둠
+  const g = ctx.createLinearGradient(0, 0, 960, 0);
+  g.addColorStop(0, "rgba(0,0,0,0.85)"); g.addColorStop(0.12, "rgba(0,0,0,0)");
+  g.addColorStop(0.88, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.85)");
+  ctx.fillStyle = "#1a1f26"; ctx.fillRect(0, GY, 960, 40);
+  ctx.fillStyle = "#e8a54733"; ctx.fillRect(470, GY - 6, 20, 6); // 맹세의 불
+  ctx.fillStyle = g; ctx.fillRect(0, 70, 960, 350);
+
+  const [a, c] = sim.f;
+  drawFighter(a); drawFighter(c);
+
+  // HUD
+  drawBar(20, 16, 390, 18, a.hp / 100, "#e6c15a", true);
+  drawBar(550, 16, 390, 18, c.hp / 100, "#e6c15a", false);
+  drawBar(20, 38, 390, 5, a.guard / 100, a.state === "crush" ? "#c0504d" : "#7fb6e0", true);
+  drawBar(550, 38, 390, 5, c.guard / 100, c.state === "crush" ? "#c0504d" : "#7fb6e0", false);
+  text("수호자 (나)", 20, 60, 13, "#cfd6de", "left", 600);
+  text("고르 · 철갑 부족 우두머리", 940, 60, 13, "#cfd6de", "right", 600);
+  text("가드 게이지", 410, 60, 10, "#7d8792", "right");
+  for (let i = 0; i < 2; i++) {
+    ctx.fillStyle = sim.wins[0] > i ? "#e6c15a" : "#2f353d"; ctx.beginPath(); ctx.arc(432 - i * 14, 26, 5, 0, 7); ctx.fill();
+    ctx.fillStyle = sim.wins[1] > i ? "#e6c15a" : "#2f353d"; ctx.beginPath(); ctx.arc(528 + i * 14, 26, 5, 0, 7); ctx.fill();
+  }
+  text(String(Math.ceil(sim.timer / 60)), 480, 36, 24, "#e8ecf0", "center", 700);
+  text(`${sim.round}라운드`, 480, 56, 11, "#7d8792", "center");
+
+  // 하단 패널
+  ctx.fillStyle = "#14181d"; ctx.fillRect(0, 420, 960, 120);
+  text("정찰 메모: 고르는 약공격 두 번 뒤에 강공격을 휘두르는 버릇이 있다고 한다.", 16, 438, 12, "#e8c547");
+  text("기술", 16, 458, 11, "#7d8792"); text("키", 96, 458, 11, "#7d8792");
+  text("발생", 160, 458, 11, "#7d8792"); text("막히면", 210, 458, 11, "#7d8792"); text("맞히면", 270, 458, 11, "#7d8792");
+  let ry = 476;
+  for (const k of ["light", "heavy", "rush"]) {
+    const m = MOVES[k];
+    text(m.name, 16, ry, 12, "#d8dde3"); text(m.key, 96, ry, 12, "#d8dde3");
+    text(m.startup + "F", 160, ry, 12, "#d8dde3");
+    text(fmt(m.onBlock), 210, ry, 12, m.onBlock < 0 ? COL.bad : COL.good);
+    text(m.onHit == null ? "다운" : fmt(m.onHit), 270, ry, 12, "#d8dde3");
+    ry += 16;
+  }
+  text("이동 A·D  점프 W  가드 L(막을 때마다 게이지 소모)  R 다시 시작", 16, 530, 11, "#7d8792");
+
+  text("최근 판정", 470, 458, 11, "#7d8792");
+  let ly = 476;
+  for (const e of sim.log.slice(0, 4)) {
+    text(e.text, 470, ly, 12, COL[e.cls] || COL.neutral, "left", 600);
+    text(e.sub, 940, ly, 11, "#9aa4ae", "right");
+    ly += 15;
+  }
+
+  // 중앙 메시지
+  const big = (s, col) => text(s, 480, 200, 40, col || "#f2f4f6", "center", 800);
+  if (sim.phase === "intro") {
+    big(sim.phaseT > 40 ? `${sim.round}라운드` : "시작!");
+    if (sim.round === 1) text("맹세의 불 앞에서는 둘 중 하나가 쓰러질 때까지 아무도 끼어들 수 없다.", 480, 236, 13, "#aab3bd", "center");
+  } else if (sim.phase === "end") {
+    big(sim.msg);
+    if (sim.roundWinner < 2) text(sim.roundWinner === 0 ? "이번 판은 내가 가져갔다" : "이번 판은 고르가 가져갔다", 480, 236, 14, "#cfd6de", "center");
+  } else if (sim.phase === "over") {
+    big(sim.matchWinner === 0 ? "승리!" : "패배", sim.matchWinner === 0 ? "#e6c15a" : "#e07a6a");
+    const s = sim.stats;
+    text(`딜캐 성공 ${s.punish[0]}회 · 카운터 ${s.counter[0]}회 · 가드 붕괴 ${s.crush[0]}회`, 480, 236, 14, "#cfd6de", "center");
+    text("R 키로 다시", 480, 260, 13, "#7d8792", "center");
+  }
+}
+
+// ───────────────────────── 입력과 루프 ─────────────────────────
+const KEYMAP = { KeyA: LEFT, ArrowLeft: LEFT, KeyD: RIGHT, ArrowRight: RIGHT, KeyW: UP, ArrowUp: UP,
+  KeyJ: LIGHT, KeyK: HEAVY, KeyL: GUARD };
+let held = 0, latch = 0, manual = false;
+let sim = newSim(SEED0);
+
+addEventListener("keydown", e => {
+  if (e.code === "KeyR") { sim = newSim(SEED0 + Math.floor(Math.random() * 1e6)); return; }
+  const b = KEYMAP[e.code]; if (!b) return;
+  e.preventDefault(); held |= b; latch |= b;
+});
+addEventListener("keyup", e => { const b = KEYMAP[e.code]; if (b) held &= ~b; });
+addEventListener("blur", () => { held = 0; });
+
+let last = performance.now(), acc = 0;
+const DT = 1000 / 60;
+function loop(now) {
+  acc += Math.min(100, now - last); last = now;
+  if (!manual) {
+    while (acc >= DT) { step(sim, held | latch, null); latch = 0; acc -= DT; }
+  } else acc = 0;
+  draw(sim);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// 자동 검증용 손잡이
+window.__game = {
+  get sim() { return sim; },
+  reset(seed) { sim = newSim(seed == null ? SEED0 : seed); return sim; },
+  manual(on) { manual = !!on; },
+  step(n, p0, p1) {
+    for (let i = 0; i < n; i++) step(sim, typeof p0 === "function" ? p0(sim) : (p0 || 0), typeof p1 === "function" ? p1(sim) : (p1 === undefined ? null : p1));
+    return sim;
+  },
+  MOVES, BITS: { LEFT, RIGHT, UP, LIGHT, HEAVY, GUARD },
+};
+</script>
+</body>
+</html>
